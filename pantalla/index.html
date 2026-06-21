@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Registrar recepcion de bolsin</title>
+    <link rel="stylesheet" href="/pantalla/styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar" aria-label="Navegacion principal">
+      <div class="brand">
+        <span class="brand-mark">UTN</span>
+        <div>
+          <h1>Comision Medica</h1>
+          <p>Sede Central - CM 01</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <a href="#"><span class="icon">□</span>Dashboard</a>
+        <a class="active" href="#"><span class="icon">▣</span>Recepciones</a>
+        <a href="#"><span class="icon">▤</span>Remitos</a>
+        <a href="#"><span class="icon">⚙</span>Configuracion</a>
+        <a href="#"><span class="icon">▥</span>Reportes</a>
+      </nav>
+
+      <button class="logout" type="button">
+        <span class="icon">↩</span>
+        Cerrar sesion
+      </button>
+    </aside>
+
+    <main class="app">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="eyebrow">Caso de uso 28</span>
+          <h2>Registrar recepcion de bolsin</h2>
+        </div>
+
+        <div class="top-actions">
+          <span class="cm-chip">
+            <span class="pin">⌖</span>
+            CM actual:
+            <strong id="cmActual">...</strong>
+          </span>
+          <button class="icon-button" type="button" title="Notificaciones">○</button>
+          <button class="icon-button" type="button" title="Ayuda">?</button>
+          <span class="avatar" title="Usuario logueado"></span>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <section class="panel pending-panel" aria-labelledby="tituloBolsines">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">Recepcion pendiente</span>
+              <h3 id="tituloBolsines">Bolsines enviados</h3>
+            </div>
+            <span class="status-pill">En transito</span>
+          </div>
+
+          <div class="filters" aria-label="Filtros de bolsines">
+            <label for="filtroOrigen">CM origen</label>
+            <div class="field">
+              <span>⌕</span>
+              <input id="filtroOrigen" type="search" placeholder="Filtrar por origen" />
+            </div>
+
+            <label for="filtroPrecinto">Nro. de precinto</label>
+            <div class="field">
+              <span>#</span>
+              <input id="filtroPrecinto" type="search" placeholder="Filtrar por precinto" />
+            </div>
+          </div>
+
+          <div class="table-shell">
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>CM origen</th>
+                  <th>Nro. precinto</th>
+                </tr>
+              </thead>
+              <tbody id="tablaBolsines"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel detail-panel" aria-labelledby="tituloDetalle">
+          <div class="detail-header">
+            <div>
+              <span class="eyebrow">Detalle operativo</span>
+              <h3 id="tituloDetalle">Bolsin seleccionado</h3>
+            </div>
+            <span class="precinto-chip" id="precintoSeleccionado"># ...</span>
+          </div>
+
+          <div class="detail-content">
+            <section class="section-block" aria-labelledby="tituloDocumentacion">
+              <div class="section-title">
+                <span class="section-icon">▱</span>
+                <h4 id="tituloDocumentacion">Documentacion incluida</h4>
+              </div>
+              <div id="remitosContainer" class="remitos"></div>
+            </section>
+
+            <form id="opcionesForm" class="options-box">
+              <div class="section-title">
+                <span class="section-icon">✓</span>
+                <h4>Seleccione el estado de la recepcion</h4>
+              </div>
+              <div id="opcionesContainer"></div>
+            </form>
+          </div>
+
+          <footer class="actions">
+            <button id="btnCancelar" class="secondary" type="button">Cancelar</button>
+            <button id="btnRegistrar" class="primary" type="button">
+              <span>✓</span>
+              Registrar recepcion
+            </button>
+          </footer>
+        </section>
+      </section>
+    </main>
+
+    <div id="modalConfirmacion" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-content">
+        <span class="modal-badge">Confirmacion</span>
+        <h3>Confirmar recepcion</h3>
+        <p id="mensajeConfirmacion"></p>
+        <div class="modal-actions">
+          <button id="btnNoConfirmar" class="secondary" type="button">No confirmar</button>
+          <button id="btnConfirmar" class="primary" type="button">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/pantalla/PantallaRegistrarRecepcionBolsin.js"></script>
+    <script src="/pantalla/app.js"></script>
+  </body>
+</html>

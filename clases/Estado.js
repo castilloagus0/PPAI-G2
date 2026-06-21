@@ -1,0 +1,53 @@
+class Estado {
+  #ambito;
+  #descripcion;
+  #nombre;
+
+  constructor(ambito, descripcion, nombre) {
+    this.#ambito = ambito;
+    this.#descripcion = descripcion;
+    this.#nombre = nombre;
+  }
+
+  esAmbitoRemito() {
+    return this.#ambito === "Remito";
+  }
+
+  esEnviado() {
+    return this.#nombre === "Enviado";
+  }
+
+  esRecibido() {
+    return this.#nombre === "Recibido en CM destino";
+  }
+
+  esRecibidoAceptado() {
+    return this.#nombre === "Recibido y Aceptado";
+  }
+
+  getAmbito() {
+    return this.#ambito;
+  }
+
+  getDescripcion() {
+    return this.#descripcion;
+  }
+
+  getNombre() {
+    return this.#nombre;
+  }
+
+  setAmbito(ambito) {
+    this.#ambito = ambito;
+  }
+
+  setDescripcion(descripcion) {
+    this.#descripcion = descripcion;
+  }
+
+  setNombre(nombre) {
+    this.#nombre = nombre;
+  }
+}
+
+module.exports = Estado;

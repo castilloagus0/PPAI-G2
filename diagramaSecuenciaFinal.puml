@@ -1,0 +1,132 @@
+@startuml CU 28 DS
+
+title Diagrama de secuencia del caso de uso número 28: Registrar recepción de bolsín
+
+actor ":__EncargadoDeBolsines__" as EncargadoDeBolsines
+
+'Cm= Comision Medica, C.E.B = Cambio de Estado de Bolsin, C.E.R = Cambio de Estado de Remito, C.E.D = Cambio de Estado de Documentacion, CEDRA= Cambio de Estado de Documentacion Recibido y Aceptado, CERRA= Cambio de Estado de Remito Recibido y Aceptado, SB= SeleccionBolsin
+boundary ":__PantallaRegistroBolsines__" as PantallaRegistroBolsines
+control ":__GestorRegistroBolsines__" as GestorRegistroBolsines
+entity "__Log:Sesion__" as Sesion
+entity "__Log:Usuario__" as Usuario
+entity "__Log:Empleado__" as Empleado
+entity "__Selec:CM__" as CM
+entity ":__Bolsin__" as Bolsin #LightBlue
+entity "__Selec:Bolsin__" as SB
+entity ":__C.E.B__" as CEB #LightBlue
+entity "__Act:C.E.B.__" as CEBA
+entity ":__Recibido:C.E.B.__" as CEBR
+entity "__Estado__" as Estado #LightBlue
+entity "__Act:Estado__" as EstadoActual
+entity "__Remito__" as Remito #LightBlue
+entity "__Act:C.E.R.__" as CER
+entity "__RecibidoYAceptado:C.E.R.__" as CERRA
+entity "__Documentacion__" as Documentacion #LightBlue
+entity "__TipoDocumentacion__" as TD #LightBlue
+entity "__Act:C.E.D.__" as CED
+entity "__RecibidoYAceptado:C.E.D.__" as CEDRA
+participant "Notificar recepción de bolsín\n[from Servidor de Correo]" as CU29
+
+EncargadoDeBolsines --> PantallaRegistroBolsines : opcRegRecepcionBolsin()
+
+PantallaRegistroBolsines -> PantallaRegistroBolsines : habilitarVentana()
+PantallaRegistroBolsines --> GestorRegistroBolsines : registrarRecepcionBolsin()
+
+GestorRegistroBolsines -> GestorRegistroBolsines : buscarCMUsuario()
+GestorRegistroBolsines -> Sesion : getUsuarioLog()
+Sesion -> Usuario : getEmpleado()
+Usuario -> Empleado : getCM()
+Empleado -> CM : getNombre()
+
+GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarCMUsuarioLog()
+
+GestorRegistroBolsines -> GestorRegistroBolsines : buscarBolsinesEstadoEnviado()
+
+loop Mientras haya bolsines
+    GestorRegistroBolsines -> Bolsin : *esCMdeOrigen()
+    Bolsin -> CEB : *sosActual()
+    Bolsin -> CEBA : sosEnviado()
+    CEB -> EstadoActual : esEnviado()
+    SB -> SB: getCmOrigen()
+    SB -> SB: getNumeroPrecinto()    
+end
+
+GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarBolsinesEstadoEnviado()
+
+EncargadoDeBolsines -> PantallaRegistroBolsines : tomarSeleccionBolsin()
+PantallaRegistroBolsines -> GestorRegistroBolsines : tomarSeleccionBolsin()
+
+GestorRegistroBolsines -> GestorRegistroBolsines : buscarRemitosAsociadosABolsin()
+GestorRegistroBolsines -> SB : buscarDatosRemitos()
+
+loop Mientras haya remitos
+    SB -> Remito : getNro()
+    Remito -> Documentacion : getAsunto()
+    Remito -> Documentacion : getTipoDocumentacion()
+    Documentacion -> TD: getNombre()
+end
+
+GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarDatosRemitos()
+GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarOpcionesRecepionBolsin()
+
+EncargadoDeBolsines -> PantallaRegistroBolsines : tomarSeleccionOpcion()
+
+Sesion --> GestorRegistroBolsines : solicitarConfirmacionOpc()
+
+EncargadoDeBolsines -> PantallaRegistroBolsines : confirmarSeleccionOpc()
+PantallaRegistroBolsines -> GestorRegistroBolsines : tomarConfirmacionOpc()
+
+
+
+GestorRegistroBolsines -> GestorRegistroBolsines : actualizarEstadoBolsin()
+GestorRegistroBolsines -> GestorRegistroBolsines : obtenerFechaHoraActual()
+
+
+GestorRegistroBolsines -> Estado : *esRecibido()
+GestorRegistroBolsines -> Estado : *esAmbitoRemito()
+GestorRegistroBolsines -> Estado : *esAmbitoDocumentacion()
+GestorRegistroBolsines -> Estado : *esRecibidoAceptado()
+
+GestorRegistroBolsines -> SB : actualizarEstado()
+
+SB -> SB : getCambioEstAct()
+SB -> CEBA : setFechaHoraFin()
+SB -> SB : crearCambioEstadoBolsin()
+create CEBR
+SB --> CEBR : new()
+
+loop Mientras haya remitos
+
+    SB -> Remito : actualizarEstadoRem()
+
+    Remito -> Remito : getCambioEstActual()
+    Remito -> CER : setFechaHoraFin()
+    Remito -> Remito : crearCambioEstadoRemito()
+
+    create CERRA
+    Remito --> CERRA : new()
+
+    loop Mientras haya documentación
+
+        Remito -> Documentacion : actualizarEstadoDoc()
+
+        Documentacion -> Documentacion : getCambioEstActual()
+        Documentacion -> CED : setFechaHoraFin()
+        Documentacion -> Documentacion : crearCambioEstadoDocumentacion()
+
+        create CEDRA
+        Documentacion --> CEDRA : new()
+
+    end
+
+end
+
+GestorRegistroBolsines -> CU29 : <<include CU29>>
+
+GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarEjecucionExitosa()
+
+GestorRegistroBolsines -> GestorRegistroBolsines : finCU()
+
+@enduml
+
+A la derecha tengo el codigo de diagrama de clases                            

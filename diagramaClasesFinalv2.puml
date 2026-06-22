@@ -1,0 +1,228 @@
+@startuml CU 28  DC
+' left to right direction
+title Diagrama de clases del caso de uso número 28: Registrar recepción de bolsín
+
+class PantallaRegistrarRecepcionBolsin{
+
+  - Bolsin
+  - BolsinSelecc
+  - CMUsuarioLog
+  - opcionRegistroBolsin
+  - opcionSeleccion
+  - opcionCancelar
+  - opcionConfirmar
+  + habilitarVentana()
+  + mostrarCMUsuarioLog()
+  + mostrarBolsinesEstadoEnviado()
+  + mostrarDatosRemitos()
+  + mostrarOpcionesRecepcionBolsin()
+  + tomarSeleccionBolsin()
+  + tomarSeleccionOpcion()
+  + confirmarSeleccionOpc()
+  + mostrarEjecucionExitosa()
+}
+
+class GestorRegistrarRecepcionBolsin{
+  - CMUsuarioLog
+  - bolsinesEstadoEnviado
+  - remitosAsociadosABolsin
+  - fechaHoraActual
+  - estadoAnteriorBolsin
+  - estadoNuevoBolsin
+  - estadoAnteriorRemito
+  - estadoNuevoRemito
+  - estadoAnteriorDocumentacion
+  - estadoNuevoDocumentacion
+
+  
+
+  + registrarRecepcionBolsin()
+  + buscarCMUsuario()
+  + buscarBolsinesEstadoEnviado()
+  + buscarRemitosAsociadosABolsin()
+  + solicitarConfirmacionOpc()
+  + tomarConfirmacionOpc()
+  + actualizarEstadoBolsin()
+  + obtenerFechaHoraActual()
+  + finCU()
+}
+class Sesion{
+  - fechaHoraIn
+  - fechaHoraEg
+  + getUsuarioLog()
+  + conocerEmpleado()
+}
+
+class Empleado{
+  - legajo
+  - apellido
+  - email
+  - nombre
+  + esTuCMI()
+  + getCMI()
+  + getEmail()
+  + getNombre()
+  + getLegajo()
+  + sosGCMI()
+}
+
+class ComisionMedica{
+  - codigo
+  - direccion
+  - email
+  - nombre
+  - telefono
+  + getNombre()
+}
+
+'Se agrega el numero de precinto que se modifica cada vez que un bolsin cerrado necesita ser reabierto para agregar o sacar algun remito
+class Bolsin{
+  - fecha
+  - numeroPrecinto
+  - numeroBolsin 
+  - numeroDerecinto 
+  - peso
+  - origen: ComisionMedica
+  - cmDestino: ComisionMedica
+  + asociarRemito()
+  + crearCMOrigen()
+  + esTuCMOrigen()
+  + getNumeroBolsin()
+  + getNumeroPrecinto()
+  + mostrarDatos()
+}
+
+class Remito{
+  - fecha
+  - numero
+  - remito
+  + actualizar()
+  + aceptar()
+  + getNumero()
+  + getAsunto()
+  + getDatos()
+  + getDocumentacion()
+  + remitir()
+  + crearCambioEstadoRemito()
+  + getCambioEstadoActual()
+}
+
+class DetalleRemitos{
+  - areaCMCDestino
+  + aceptarDocumentacion()
+  + actualizarEstadoDoc()
+  + getTipoDocumentacion()
+  + mostrarDocumentacion()
+}
+
+class Documentacion{
+  - asunto
+  - fechaBase
+  - numero
+  + getAsunto()
+  + getDatos()
+  + getDocumentacion()
+  + actualizarEstadoDoc()
+  + remitar()
+  + setEstado()
+  + getCambioEstadoActual()
+  + crearCambioEstadoDocumentacion()
+  + cancelar()
+  + agregarABolsin()
+  + modificarDocEnBolsin()
+  + eliminarDeBolsin()
+  + enviar()
+  + recibir()
+  + aceptar()
+  + rechazar()
+  + corregir()
+  + darDebaja() 
+
+
+
+}
+
+class TipoDocumentacion{
+  - descripcion
+  - nombre
+  + getDescripcion()
+  + getNombre()
+  + setDescripcion()
+  + setNombre()
+}
+
+class CambioEstadoBolsin{
+  - fechaHoraFin
+  - fechaHoraInicio
+  + new()
+  + setFechaHoraFin()
+  + sosActual()
+  + sosInvadido()
+}
+
+class CambioEstadoRemito{
+  - fechaHoraFin
+  - fechaHoraInicio
+  + new()
+  + setFechaHoraFin()
+  + sosActual()
+
+}
+
+class CambioEstadoDocumentacion{
+  - fechaHoraFin
+  - fechaHoraInicio
+  + new()
+  + setFechaHoraFin()
+  + sosActual()
+  + sosInvadido()
+}
+
+class Estado{
+  - ambito
+  - descripcion
+  - nombre
+  + esAmbitoRemito()
+  + esAmbitoDocumentacion()
+  + esRecibidoAceptado()
+  + getAmbito()
+  + getDescripcion()
+  + getNombre()
+  + setAmbito()
+  + setDescripcion()
+  + setNombre()
+}
+
+
+' Relaciones
+PantallaRegistrarRecepcionBolsin ..> GestorRegistrarRecepcionBolsin
+GestorRegistrarRecepcionBolsin ..> PantallaRegistrarRecepcionBolsin
+
+GestorRegistrarRecepcionBolsin ..> Sesion
+GestorRegistrarRecepcionBolsin ..> Bolsin
+GestorRegistrarRecepcionBolsin ..> Estado
+Sesion ..> " 1 "  Empleado
+Empleado --> "1 " ComisionMedica:  Comision Medica
+ComisionMedica "1 " <--> "1..*" Bolsin 
+
+Bolsin --> CambioEstadoBolsin: 1..* CambioEstadoBolsin
+Bolsin o--> "1..* " Remito: Remito
+Remito o--> "1..* " DetalleRemitos: DetalleRemitos
+Remito --> "1  " CambioEstadoRemito: CambioEstadoRemito 
+
+DetalleRemitos --> "1 " Documentacion: Documentacion
+Documentacion --> "1 " TipoDocumentacion: TipoDocumentacion
+
+Documentacion --> "1..* " CambioEstadoDocumentacion: CambioEstadoDocumentacion
+
+CambioEstadoBolsin --> "1 " Estado: Estado
+CambioEstadoBolsin --> "1 " Empleado: ResponsableCE
+
+CambioEstadoDocumentacion --> "1 " Estado: Estado
+CambioEstadoDocumentacion --> "1 " Empleado: ResponsableCE
+
+CambioEstadoRemito --> "1 " Estado: Estado
+CambioEstadoRemito --> "1 " Empleado: ResponsableCE
+
+@enduml
+

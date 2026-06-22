@@ -17,8 +17,8 @@ class Documentacion {
     ];
   }
 
-  aceptar(estadoNuevo, fechaHoraActual) {
-    this.setEstado(estadoNuevo, fechaHoraActual);
+  aceptar(estadoNuevo, fechaHoraActual, responsableCE = null) {
+    this.setEstado(estadoNuevo, fechaHoraActual, responsableCE);
   }
 
   getAsunto() {
@@ -32,6 +32,7 @@ class Documentacion {
       numero: this.#numero,
       tipoDocumentacion: this.getDocumentacion(),
       estado: this.#getCambioEstadoActual().getEstado().getNombre(),
+      responsableCE: this.#getCambioEstadoActual().getNombreResponsableCE(),
     };
   }
 
@@ -43,21 +44,37 @@ class Documentacion {
     return this.#tipoDocumentacion.getNombre();
   }
 
-  remitir(estadoNuevo, fechaHoraActual) {
-    this.crearCambioEstadoDocumentacion(estadoNuevo, fechaHoraActual);
+  setEstado(estadoNuevo, fechaHoraActual, responsableCE = null) {
+    this.crearCambioEstadoDocumentacion(
+      estadoNuevo,
+      fechaHoraActual,
+      responsableCE
+    );
   }
 
-  actualizarEstadoDoc(estadoNuevo, fechaHoraActual) {
-    this.crearCambioEstadoDocumentacion(estadoNuevo, fechaHoraActual);
+  remitir(estadoNuevo, fechaHoraActual, responsableCE = null) {
+    this.crearCambioEstadoDocumentacion(
+      estadoNuevo,
+      fechaHoraActual,
+      responsableCE
+    );
   }
 
-  crearCambioEstadoDocumentacion(estadoNuevo, fechaHoraActual) {
+  actualizarEstadoDoc(estadoNuevo, fechaHoraActual, responsableCE = null) {
+    this.crearCambioEstadoDocumentacion(
+      estadoNuevo,
+      fechaHoraActual,
+      responsableCE
+    );
+  }
+
+  crearCambioEstadoDocumentacion(estadoNuevo, fechaHoraActual, responsableCE = null) {
     const cambioActual = this.#getCambioEstadoActual();
     if (cambioActual) {
       cambioActual.setFechaHoraFin(fechaHoraActual);
     }
     this.#cambiosEstadoDocumentacion.push(
-      new CambioEstadoDocumentacion(fechaHoraActual, estadoNuevo)
+      new CambioEstadoDocumentacion(fechaHoraActual, estadoNuevo, responsableCE)
     );
   }
 

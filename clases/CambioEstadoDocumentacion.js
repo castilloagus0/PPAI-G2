@@ -2,11 +2,13 @@ class CambioEstadoDocumentacion {
   #fechaHoraFin;
   #fechaHoraInicio;
   #estado;
+  #responsableCE;
 
-  constructor(fechaHoraInicio, estado) {
+  constructor(fechaHoraInicio, estado, responsableCE = null) {
     this.#fechaHoraFin = null;
     this.#fechaHoraInicio = fechaHoraInicio;
     this.#estado = estado;
+    this.#responsableCE = responsableCE;
   }
 
   new() {
@@ -31,6 +33,14 @@ class CambioEstadoDocumentacion {
 
   getEstado() {
     return this.#estado;
+  }
+
+  getResponsableCE() {
+    return this.#responsableCE;
+  }
+
+  getNombreResponsableCE() {
+    return this.#responsableCE ? this.#responsableCE.getNombre() : null;
   }
 }
 

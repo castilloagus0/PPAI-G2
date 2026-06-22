@@ -68,6 +68,7 @@ class Bolsin {
       codigoOrigen: this.#origen.getCodigo(),
       cmDestino: this.#cmDestino.getNombre(),
       estado: this.#getCambioEstadoActual().getEstado().getNombre(),
+      responsableCE: this.#getCambioEstadoActual().getNombreResponsableCE(),
     };
   }
 
@@ -102,17 +103,17 @@ class Bolsin {
     });
   }
 
-  registrarRecepcion(estadoNuevoBolsin, fechaHoraActual) {
-    this.actualizarEstado(estadoNuevoBolsin, fechaHoraActual);
+  registrarRecepcion(estadoNuevoBolsin, fechaHoraActual, responsableCE) {
+    this.actualizarEstado(estadoNuevoBolsin, fechaHoraActual, responsableCE);
   }
 
-  actualizarEstado(estadoNuevoBolsin, fechaHoraActual) {
+  actualizarEstado(estadoNuevoBolsin, fechaHoraActual, responsableCE = null) {
     const cambioActual = this.#getCambioEstadoActual();
     if (cambioActual) {
       cambioActual.setFechaHoraFin(fechaHoraActual);
     }
     this.#cambiosEstadoBolsin.push(
-      new CambioEstadoBolsin(fechaHoraActual, estadoNuevoBolsin)
+      new CambioEstadoBolsin(fechaHoraActual, estadoNuevoBolsin, responsableCE)
     );
   }
 

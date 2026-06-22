@@ -12,17 +12,26 @@ class Remito {
     this.#numero = numero;
     this.#remito = remito;
     this.#detalleRemitos = detalleRemitos;
-    this.#cambiosEstadoRemitos = [new CambioEstadoRemitos(fecha, estado)];
+    this.#cambiosEstadoRemitos = [new CambioEstadoRemito(fecha, estado)];
   }
 
-  actualizar(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual) {
-    this.aceptar(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual);
+  actualizar(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual, responsableCE) {
+    this.aceptar(
+      estadoNuevoRemito,
+      estadoNuevoDocumentacion,
+      fechaHoraActual,
+      responsableCE
+    );
   }
 
-  aceptar(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual) {
-    this.setEstado(estadoNuevoRemito, fechaHoraActual);
+  aceptar(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual, responsableCE = null) {
+    this.crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual, responsableCE);
     this.#detalleRemitos.forEach((detalle) =>
-      detalle.aceptarDocumentacion(estadoNuevoDocumentacion, fechaHoraActual)
+      detalle.aceptarDocumentacion(
+        estadoNuevoDocumentacion,
+        fechaHoraActual,
+        responsableCE
+      )
     );
   }
 
@@ -49,6 +58,7 @@ class Remito {
       remito: this.#remito,
       documentacion: this.getDocumentacion(),
       estado: this.#getCambioEstadoActual().getEstado().getNombre(),
+      responsableCE: this.#getCambioEstadoActual().getNombreResponsableCE(),
     };
   }
 
@@ -58,27 +68,40 @@ class Remito {
     );
   }
 
-  remitir(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual) {
-    this.crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual);
+  remitir(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual, responsableCE = null) {
+    this.crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual, responsableCE);
     this.#detalleRemitos.forEach((detalle) =>
-      detalle.actualizarEstadoDoc(estadoNuevoDocumentacion, fechaHoraActual)
+      detalle.actualizarEstadoDoc(
+        estadoNuevoDocumentacion,
+        fechaHoraActual,
+        responsableCE
+      )
     );
   }
 
-  actualizarEstadoRem(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual) {
-    this.crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual);
+  actualizarEstadoRem(
+    estadoNuevoRemito,
+    estadoNuevoDocumentacion,
+    fechaHoraActual,
+    responsableCE = null
+  ) {
+    this.crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual, responsableCE);
     this.#detalleRemitos.forEach((detalle) =>
-      detalle.actualizarEstadoDoc(estadoNuevoDocumentacion, fechaHoraActual)
+      detalle.actualizarEstadoDoc(
+        estadoNuevoDocumentacion,
+        fechaHoraActual,
+        responsableCE
+      )
     );
   }
 
-  crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual) {
+  crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual, responsableCE = null) {
     const cambioActual = this.#getCambioEstadoActual();
     if (cambioActual) {
       cambioActual.setFechaHoraFin(fechaHoraActual);
     }
     this.#cambiosEstadoRemitos.push(
-      new CambioEstadoRemitos(fechaHoraActual, estadoNuevoRemito)
+      new CambioEstadoRemito(fechaHoraActual, estadoNuevoRemito, responsableCE)
     );
   }
 

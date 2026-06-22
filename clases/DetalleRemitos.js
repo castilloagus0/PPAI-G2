@@ -7,12 +7,20 @@ class DetalleRemitos {
     this.#documentacion = documentacion;
   }
 
-  aceptarDocumentacion(estadoNuevoDocumentacion, fechaHoraActual) {
-    this.#documentacion.aceptar(estadoNuevoDocumentacion, fechaHoraActual);
+  aceptarDocumentacion(estadoNuevoDocumentacion, fechaHoraActual, responsableCE = null) {
+    this.#documentacion.aceptar(
+      estadoNuevoDocumentacion,
+      fechaHoraActual,
+      responsableCE
+    );
   }
 
-  actualizarEstadoDoc(estadoNuevoDocumentacion, fechaHoraActual) {
-    this.aceptarDocumentacion(estadoNuevoDocumentacion, fechaHoraActual);
+  actualizarEstadoDoc(estadoNuevoDocumentacion, fechaHoraActual, responsableCE = null) {
+    this.aceptarDocumentacion(
+      estadoNuevoDocumentacion,
+      fechaHoraActual,
+      responsableCE
+    );
   }
 
   getDocumentacion() {

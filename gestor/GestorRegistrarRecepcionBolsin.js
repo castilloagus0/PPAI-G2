@@ -4,7 +4,7 @@ const DetalleRemitos = require("../clases/DetalleRemitos");
 const Documentacion = require("../clases/Documentacion");
 const Empleado = require("../clases/Empleado");
 const Estado = require("../clases/Estado");
-const Remitos = require("../clases/Remitos");
+const Remitos = require("../clases/Remito");
 const Sesion = require("../clases/Sesion");
 const TipoDocumentacion = require("../clases/TipoDocumentacion");
 const Usuario = require("../clases/Usuario");
@@ -136,12 +136,19 @@ class GestorRegistrarRecepcionBolsin {
     this.#estadoNuevoDocumentacion =
       this.#estadoRecibidaAceptadaDocumentacion;
 
-    bolsin.actualizarEstado(this.#estadoNuevoBolsin, this.#fechaHoraActual);
+    const responsableCE = this.#sesion.conocerEmpleado();
+
+    bolsin.actualizarEstado(
+      this.#estadoNuevoBolsin,
+      this.#fechaHoraActual,
+      responsableCE
+    );
     bolsin.getRemitos().forEach((remito) =>
       remito.actualizarEstadoRem(
         this.#estadoNuevoRemito,
         this.#estadoNuevoDocumentacion,
-        this.#fechaHoraActual
+        this.#fechaHoraActual,
+        responsableCE
       )
     );
 

@@ -1,4 +1,4 @@
-class CambioEstadoRemitos {
+class CambioEstadoRemito {
   #fechaHoraFin;
   #fechaHoraInicio;
   #estado;
@@ -30,4 +30,4 @@ class CambioEstadoRemitos {
   }
 }
 
-module.exports = CambioEstadoRemitos;
+module.exports = CambioEstadoRemito;

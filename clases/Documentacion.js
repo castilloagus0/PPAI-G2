@@ -44,14 +44,14 @@ class Documentacion {
   }
 
   remitir(estadoNuevo, fechaHoraActual) {
-    this.setEstado(estadoNuevo, fechaHoraActual);
+    this.crearCambioEstadoDocumentacion(estadoNuevo, fechaHoraActual);
   }
 
   actualizarEstadoDoc(estadoNuevo, fechaHoraActual) {
-    this.setEstado(estadoNuevo, fechaHoraActual);
+    this.crearCambioEstadoDocumentacion(estadoNuevo, fechaHoraActual);
   }
 
-  setEstado(estadoNuevo, fechaHoraActual) {
+  crearCambioEstadoDocumentacion(estadoNuevo, fechaHoraActual) {
     const cambioActual = this.#getCambioEstadoActual();
     if (cambioActual) {
       cambioActual.setFechaHoraFin(fechaHoraActual);

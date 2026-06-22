@@ -13,6 +13,10 @@ class Estado {
     return this.#ambito === "Remito";
   }
 
+    esAmbitoDocumentacion() {
+    return this.#ambito === "Documentacion";
+  }
+
   esEnviado() {
     return this.#nombre === "Enviado";
   }

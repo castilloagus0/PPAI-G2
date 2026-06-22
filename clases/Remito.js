@@ -1,6 +1,6 @@
-const CambioEstadoRemitos = require("./CambioEstadoRemitos");
+const CambioEstadoRemito = require("./CambioEstadoRemito");
 
-class Remitos {
+class Remito {
   #fecha;
   #numero;
   #remito;
@@ -59,20 +59,20 @@ class Remitos {
   }
 
   remitir(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual) {
-    this.setEstado(estadoNuevoRemito, fechaHoraActual);
+    this.crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual);
     this.#detalleRemitos.forEach((detalle) =>
       detalle.actualizarEstadoDoc(estadoNuevoDocumentacion, fechaHoraActual)
     );
   }
 
   actualizarEstadoRem(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual) {
-    this.setEstado(estadoNuevoRemito, fechaHoraActual);
+    this.crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual);
     this.#detalleRemitos.forEach((detalle) =>
       detalle.actualizarEstadoDoc(estadoNuevoDocumentacion, fechaHoraActual)
     );
   }
 
-  setEstado(estadoNuevoRemito, fechaHoraActual) {
+  crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual) {
     const cambioActual = this.#getCambioEstadoActual();
     if (cambioActual) {
       cambioActual.setFechaHoraFin(fechaHoraActual);
@@ -87,4 +87,4 @@ class Remitos {
   }
 }
 
-module.exports = Remitos;
+module.exports = Remito;

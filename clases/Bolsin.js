@@ -4,7 +4,6 @@ class Bolsin {
   #fecha;
   #numeroPrecinto;
   #numeroBolsin;
-  #numeroDerecinto;
   #peso;
   #origen;
   #cmDestino;

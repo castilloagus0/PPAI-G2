@@ -31,6 +31,10 @@ class CambioEstadoDocumentacion {
     return this.#fechaHoraFin !== null;
   }
 
+  sosInvadido() {
+    return this.sosInvalido();
+  }
+
   getEstado() {
     return this.#estado;
   }

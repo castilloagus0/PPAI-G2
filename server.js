@@ -4,7 +4,9 @@ const path = require("path");
 const GestorRegistrarRecepcionBolsin = require("./gestor/GestorRegistrarRecepcionBolsin");
 
 const PORT = process.env.PORT || 3000;
-const gestor = new GestorRegistrarRecepcionBolsin();
+const gestor = new GestorRegistrarRecepcionBolsin(null, {
+  usarComisionMedicaCentral: process.env.COMISION_MEDICA_CENTRAL === "1",
+});
 
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
@@ -46,7 +48,8 @@ const server = http.createServer(async (req, res) => {
         200,
         gestor.solicitarConfirmacionOpc(
           cuerpo.numeroPrecinto,
-          cuerpo.opcionRecepcionBolsin
+          cuerpo.opcionRecepcionBolsin,
+          cuerpo.documentosAfectados
         )
       );
     }
@@ -59,7 +62,8 @@ const server = http.createServer(async (req, res) => {
         gestor.tomarConfirmacionOpc(
           cuerpo.numeroPrecinto,
           cuerpo.opcionRecepcionBolsin,
-          Boolean(cuerpo.confirmado)
+          cuerpo.confirmado,
+          cuerpo.documentosAfectados
         )
       );
     }

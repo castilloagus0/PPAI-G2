@@ -95,13 +95,15 @@ clases/
 ├── Bolsin.js
 ├── CambioEstadoBolsin.js
 ├── CambioEstadoDocumentacion.js
-├── CambioEstadoRemitos.js
+├── CambioEstadoRemito.js
 ├── ComisionMedica.js
 ├── DetalleRemitos.js
 ├── Documentacion.js
 ├── Empleado.js
 ├── Estado.js
-├── Remitos.js
+├── EstadoDocumentacion.js
+├── NotificadorRecepcionBolsin.js
+├── Remito.js
 ├── Sesion.js
 ├── TipoDocumentacion.js
 └── Usuario.js
@@ -133,15 +135,19 @@ Al cargar la pantalla, el frontend solicita al backend la informacion inicial de
 
 Luego, el usuario puede seleccionar un bolsin. Al hacerlo, la pantalla consulta los remitos asociados a ese bolsin y muestra la documentacion correspondiente.
 
-Cuando el usuario selecciona una opcion de recepcion y presiona **Registrar recepcion**, el sistema pide una confirmacion. Si el usuario confirma, el gestor actualiza los estados.
+La comisión médica del usuario busca los bolsines enviados que tienen esa comisión como destino. La pantalla permite filtrar esos resultados por origen y precinto.
+
+Cuando el usuario selecciona una opción y presiona **Registrar recepción**, el sistema pide confirmación del precinto, la opción y los documentos marcados. El gestor revalida la selección. Cada `Documentacion` toma su estado vigente del historial y le delega `recibir()`. El bolsín prepara todas las transiciones antes de registrar la recepción.
 
 En el flujo basico implementado:
 
 - El bolsin pasa de **Enviado** a **Recibido en CM destino**.
-- Los remitos pasan de **Enviado** a **Recibido y Aceptado**.
-- La documentacion pasa de **Enviada** a **Recibida y Aceptada**.
+- Los remitos pasan de **En Bolsín Enviado** a **Recibido y Aceptado**.
+- La documentación pasa de **En Bolsín Enviado** a **Recibida y Aceptada**.
 
-Finalmente, la pantalla muestra un mensaje indicando que el caso de uso se ejecuto correctamente.
+Con faltantes, los documentos marcados pasan a **No Recibida** y los remitos afectados a **Recibido y Aceptado Parcial**. Cuando un documento se rechaza o se redirige, el remito afectado conserva su estado. Los remitos sin incidencias quedan recibidos y aceptados. La opción de redirección requiere que el destino sea la Comisión Médica Central y que el documento tenga un área interna asignada.
+
+Una vez registrada la recepción, el CU 29 genera un aviso simulado en memoria para la comisión de origen. La pantalla distingue entre aviso simulado y falla de notificación. Una falla del aviso conserva el registro de recepción.
 
 ## Datos simulados
 
@@ -169,6 +175,8 @@ Entre los datos incluidos se encuentran:
   - Informe de Evaluacion Medica Laboral.
 
 Estos datos permiten probar el flujo sin necesidad de instalar o configurar una base de datos.
+
+El precinto `B-7000-SL` es saliente y queda fuera del listado de recepción. Para probar A5 con una sesión de la Comisión Médica Central, ejecutar `COMISION_MEDICA_CENTRAL=1 node server.js`. La aceptación o rechazo posterior por el área está disponible en el dominio de `Documentacion` como interacción separada de la pantalla de recepción de bolsines.
 
 ## Pantalla principal
 
@@ -219,11 +227,13 @@ Devuelve los remitos asociados al bolsin seleccionado.
 
 ### `POST /api/solicitar-confirmacion`
 
-Solicita la confirmacion de la opcion seleccionada por el usuario.
+Solicita la confirmación con `numeroPrecinto`, `opcionRecepcionBolsin` y, en A3 a A5, `documentosAfectados` con los números de los documentos marcados.
 
 ### `POST /api/confirmacion`
 
-Registra la confirmacion final y actualiza los estados correspondientes.
+Usa la misma selección que se mostró al solicitar confirmación y recibe `confirmado` como booleano. Devuelve el resultado del registro y, si se registró, el estado del aviso a origen.
+
+Las pruebas del CU 28 se ejecutan con `node test/cu28.test.js`.
 
 ## Requisitos para ejecutar el proyecto
 

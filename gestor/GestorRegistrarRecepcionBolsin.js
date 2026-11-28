@@ -8,6 +8,8 @@ const Remitos = require("../clases/Remito");
 const Sesion = require("../clases/Sesion");
 const TipoDocumentacion = require("../clases/TipoDocumentacion");
 const Usuario = require("../clases/Usuario");
+const { EnBolsinEnviado } = require("../clases/EstadoDocumentacion");
+const NotificadorRecepcionBolsin = require("../clases/NotificadorRecepcionBolsin");
 
 class GestorRegistrarRecepcionBolsin {
   #pantallaRegistrarRecepcionBolsin;
@@ -30,8 +32,14 @@ class GestorRegistrarRecepcionBolsin {
   #estadoEnviadaDocumentacion;
   #estadoRecibidaAceptadaDocumentacion;
   #opcionRecepcionBolsin;
+  #confirmacionPendiente;
+  #estadoRecibidoAceptadoParcialRemito;
+  #notificador;
 
-  constructor(pantallaRegistrarRecepcionBolsin = null) {
+  constructor(pantallaRegistrarRecepcionBolsin = null, {
+    usarComisionMedicaCentral = false,
+    notificador = new NotificadorRecepcionBolsin(),
+  } = {}) {
     this.#pantallaRegistrarRecepcionBolsin = pantallaRegistrarRecepcionBolsin;
     this.#CMUsuarioLog = null;
     this.#bolsinesEstadoEnviado = [];
@@ -43,11 +51,14 @@ class GestorRegistrarRecepcionBolsin {
     this.#estadoNuevoRemito = null;
     this.#estadoAnteriorDocumentacion = null;
     this.#estadoNuevoDocumentacion = null;
+    this.#estadoRecibidaAceptadaDocumentacion = null;
     this.#sesion = null;
     this.#bolsines = [];
     this.#opcionRecepcionBolsin = null;
+    this.#confirmacionPendiente = null;
+    this.#notificador = notificador;
 
-    this.#crearDatosEnMemoria();
+    this.#crearDatosEnMemoria(usarComisionMedicaCentral);
   }
 
   registrarRecepcionBolsin() {
@@ -69,89 +80,98 @@ class GestorRegistrarRecepcionBolsin {
     this.#CMUsuarioLog = {
       codigo: comisionMedica.getCodigo(),
       nombre: comisionMedica.getNombre(),
+      esCentral: comisionMedica.esComisionMedicaCentral(),
     };
     return this.#CMUsuarioLog;
   }
 
   buscarBolsinesEstadoEnviado() {
     const comisionMedicaUsuario = this.#sesion.conocerEmpleado().getCM();
-    this.#bolsinesEstadoEnviado = this.#bolsines.filter(
-      (bolsin) =>
-        bolsin.esCMdeOrigen(comisionMedicaUsuario) &&
-        bolsin.sosActual() &&
-        bolsin.sosEnviado()
-    );
+    this.#bolsinesEstadoEnviado = comisionMedicaUsuario.buscarBolsinesEstadoEnviado(this.#bolsines);
     return this.#bolsinesEstadoEnviado;
   }
 
   buscarRemitosAsociadosABolsin(numeroPrecinto) {
-    const bolsin = this.#buscarBolsinPorPrecinto(numeroPrecinto);
+    const bolsin = this.#buscarBolsinPorPrecinto(numeroPrecinto, this.buscarBolsinesEstadoEnviado());
     this.#remitosAsociadosABolsin = bolsin ? bolsin.getRemitos() : [];
     return bolsin ? bolsin.buscarDatosRemitos() : [];
   }
 
-  solicitarConfirmacionOpc(numeroPrecinto, opcionRecepcionBolsin) {
-    const bolsin = this.#buscarBolsinPorPrecinto(numeroPrecinto);
-    const opcion = this.#obtenerOpcionesRecepcion().find(
-      (item) => item.codigo === opcionRecepcionBolsin
-    );
-
-    return {
-      requiereConfirmacion: Boolean(bolsin && opcion),
-      bolsin: bolsin ? bolsin.mostrarDatos() : null,
-      opcionRecepcionBolsin: opcion || null,
-      mensaje:
-        bolsin && opcion
-          ? "Confirma la seleccion para el registro correspondiente."
-          : "No se pudo solicitar confirmacion para la opcion seleccionada.",
-    };
-  }
-
-  tomarConfirmacionOpc(numeroPrecinto, opcionRecepcionBolsin, confirmado) {
-    if (!confirmado) {
+  solicitarConfirmacionOpc(numeroPrecinto, opcionRecepcionBolsin, documentosAfectados = []) {
+    this.#confirmacionPendiente = null;
+    try {
+      const { bolsin, opcion, seleccion } = this.#validarSeleccion(numeroPrecinto, opcionRecepcionBolsin, documentosAfectados);
+      this.#confirmacionPendiente = seleccion;
+      const detalle = documentosAfectados.length ? ` Documentos: ${documentosAfectados.join(", ")}.` : "";
       return {
-        registrado: false,
-        mensaje:
-          "El EB no confirma la seleccion de la opcion de recepcion a registrar.",
+        requiereConfirmacion: true,
+        bolsin: bolsin.mostrarDatos(),
+        opcionRecepcionBolsin: opcion,
+        mensaje: `¿Confirmás la recepción del precinto ${numeroPrecinto}? ${opcion.descripcion}${detalle}`,
       };
+    } catch (error) {
+      return { requiereConfirmacion: false, bolsin: null, opcionRecepcionBolsin: null, mensaje: error.message };
     }
-
-    this.#opcionRecepcionBolsin = opcionRecepcionBolsin;
-    this.actualizarEstadoBolsin(numeroPrecinto);
-    return this.finCU(numeroPrecinto);
   }
 
-  actualizarEstadoBolsin(numeroPrecinto) {
-    const bolsin = this.#buscarBolsinPorPrecinto(numeroPrecinto);
-    if (!bolsin) {
-      return false;
+  tomarConfirmacionOpc(numeroPrecinto, opcionRecepcionBolsin, confirmado, documentosAfectados = []) {
+    const pendiente = this.#confirmacionPendiente;
+    this.#confirmacionPendiente = null;
+    if (confirmado !== true) {
+      return { registrado: false, mensaje: "La recepción no fue confirmada." };
     }
 
-    this.#fechaHoraActual = this.obtenerFechaHoraActual();
-    this.#estadoAnteriorBolsin = this.#estadoEnviadoBolsin;
-    this.#estadoNuevoBolsin = this.#estadoRecibidoCMDestino;
-    this.#estadoAnteriorRemito = this.#estadoEnviadoRemito;
-    this.#estadoNuevoRemito = this.#estadoRecibidoAceptadoRemito;
-    this.#estadoAnteriorDocumentacion = this.#estadoEnviadaDocumentacion;
-    this.#estadoNuevoDocumentacion =
-      this.#estadoRecibidaAceptadaDocumentacion;
+    let bolsin;
+    try {
+      const validacion = this.#validarSeleccion(numeroPrecinto, opcionRecepcionBolsin, documentosAfectados);
+      if (validacion.seleccion !== pendiente) {
+        throw new Error("Solicitá la confirmación para el bolsín y los documentos seleccionados.");
+      }
+      bolsin = validacion.bolsin;
+      this.#opcionRecepcionBolsin = opcionRecepcionBolsin;
+      if (!this.actualizarEstadoBolsin(numeroPrecinto, validacion)) {
+        throw new Error("No se pudo registrar la recepción.");
+      }
+    } catch (error) {
+      return { registrado: false, mensaje: error.message };
+    }
 
+    const resultado = this.finCU(numeroPrecinto);
+    try {
+      resultado.notificacion = this.#notificador.notificarRecepcion(bolsin.getCmOrigen(), resultado);
+      if (resultado.notificacion === "simulada") {
+        resultado.mensaje = "Recepción registrada. Aviso a la comisión de origen simulado.";
+      }
+    } catch {
+      resultado.notificacion = "fallida";
+      resultado.mensaje = "Recepción registrada. No se pudo notificar a la comisión de origen.";
+    }
+    return resultado;
+  }
+
+  actualizarEstadoBolsin(numeroPrecinto, validacion) {
+    if (!validacion || validacion.bolsin.getNumeroPrecinto() !== numeroPrecinto) return false;
+    const { bolsin, datosRecepcion } = validacion;
+    const fechaHoraActual = this.obtenerFechaHoraActual();
     const responsableCE = this.#sesion.conocerEmpleado();
-
-    bolsin.actualizarEstado(
-      this.#estadoNuevoBolsin,
-      this.#fechaHoraActual,
-      responsableCE
-    );
-    bolsin.getRemitos().forEach((remito) =>
-      remito.actualizarEstadoRem(
-        this.#estadoNuevoRemito,
-        this.#estadoNuevoDocumentacion,
-        this.#fechaHoraActual,
-        responsableCE
-      )
-    );
-
+    const estadosBolsin = [this.#estadoEnviadoBolsin, this.#estadoRecibidoCMDestino];
+    const estadoRecibido = estadosBolsin.find((estado) => estado.esAmbitoBolsin() && estado.esRecibido());
+    const estadosRemito = { aceptado: this.#estadoRecibidoAceptadoRemito };
+    if (this.#opcionRecepcionBolsin === "falta_documentacion") {
+      estadosRemito.parcial = this.#estadoRecibidoAceptadoParcialRemito;
+    }
+    const resultado = bolsin.registrarRecepcion(estadoRecibido, fechaHoraActual, responsableCE, estadosRemito, datosRecepcion);
+    this.#fechaHoraActual = fechaHoraActual;
+    this.#estadoAnteriorBolsin = resultado.estadoAnterior;
+    this.#estadoNuevoBolsin = resultado.estadoNuevo;
+    this.#estadoAnteriorRemito = resultado.remitos.map((remito) => remito.estadoAnterior);
+    this.#estadoNuevoRemito = resultado.remitos.map((remito) => remito.estadoNuevo);
+    const documentos = resultado.remitos.flatMap((remito) => remito.documentos);
+    this.#estadoAnteriorDocumentacion = documentos.map((documento) => documento.estadoAnterior);
+    this.#estadoNuevoDocumentacion = documentos.map((documento) => documento.estadoNuevo);
+    this.#estadoRecibidaAceptadaDocumentacion = this.#estadoNuevoDocumentacion.find((estado) =>
+      estado.esRecibidoAceptado()
+    ) ?? null;
     return true;
   }
 
@@ -172,10 +192,10 @@ class GestorRegistrarRecepcionBolsin {
     };
   }
 
-  #crearDatosEnMemoria() {
+  #crearDatosEnMemoria(usarComisionMedicaCentral) {
     const cmVillaMaria = new ComisionMedica(
       "CM 01",
-      "Sede Central",
+      "Sede Villa María",
       "villamaria@comisionmedica.gob.ar",
       "Villa Maria",
       "0353-400000"
@@ -208,6 +228,10 @@ class GestorRegistrarRecepcionBolsin {
       "Carlos Paz",
       "03541-400000"
     );
+    const comisionMedicaCentral = new ComisionMedica(
+      "CMC", "Sede Central", "central@comisionmedica.gob.ar", "Comisión Médica Central", "0351-400010", true
+    );
+    const comisionMedicaUsuario = usarComisionMedicaCentral ? comisionMedicaCentral : cmVillaMaria;
 
     this.#estadoEnviadoBolsin = new Estado(
       "Bolsin",
@@ -222,23 +246,17 @@ class GestorRegistrarRecepcionBolsin {
     this.#estadoEnviadoRemito = new Estado(
       "Remito",
       "Remito asociado a un bolsin enviado",
-      "Enviado"
+      "En Bolsín Enviado"
     );
     this.#estadoRecibidoAceptadoRemito = new Estado(
       "Remito",
       "Remito recibido y aceptado",
       "Recibido y Aceptado"
     );
-    this.#estadoEnviadaDocumentacion = new Estado(
-      "Documentacion",
-      "Documentacion enviada",
-      "Enviada"
+    this.#estadoRecibidoAceptadoParcialRemito = new Estado(
+      "Remito", "Remito con documentación faltante", "Recibido y Aceptado Parcial"
     );
-    this.#estadoRecibidaAceptadaDocumentacion = new Estado(
-      "Documentacion",
-      "Documentacion recibida y aceptada",
-      "Recibida y Aceptada"
-    );
+    this.#estadoEnviadaDocumentacion = new EnBolsinEnviado();
 
     const tipoOriginal = new TipoDocumentacion(
       "Documentacion original recibida desde la CM origen",
@@ -254,8 +272,10 @@ class GestorRegistrarRecepcionBolsin {
       "Gomez",
       "ebolsines@comisionmedica.gob.ar",
       "Encargado de Bolsines",
-      cmVillaMaria
+      comisionMedicaUsuario
     );
+    // El empleado de origen se registra en su comisión al ser asignado a ella.
+    new Empleado("EB-2030", "Paz", "bolsines.cordoba@comisionmedica.gob.ar", "Encargado de Bolsines Córdoba", cmCordoba);
     const usuario = new Usuario(empleado);
     this.#sesion = new Sesion("2026-06-20T09:00:00.000Z", usuario);
 
@@ -266,7 +286,7 @@ class GestorRegistrarRecepcionBolsin {
       this.#estadoEnviadoRemito,
       [
         new DetalleRemitos(
-          "Comision Medica Villa Maria",
+          usarComisionMedicaCentral ? "Mesa de Entradas" : null,
           new Documentacion(
             "Expediente Medico Junta Medica #445",
             "2026-06-19T12:00:00.000Z",
@@ -276,7 +296,7 @@ class GestorRegistrarRecepcionBolsin {
           )
         ),
         new DetalleRemitos(
-          "Comision Medica Villa Maria",
+          usarComisionMedicaCentral ? "Área de Evaluaciones" : null,
           new Documentacion(
             "Estudios Complementarios (Rayos X)",
             "2026-06-19T12:15:00.000Z",
@@ -295,7 +315,7 @@ class GestorRegistrarRecepcionBolsin {
       this.#estadoEnviadoRemito,
       [
         new DetalleRemitos(
-          "Comision Medica Villa Maria",
+          usarComisionMedicaCentral ? "Área de Evaluaciones" : null,
           new Documentacion(
             "Informe de Evaluacion Medica Laboral",
             "2026-06-19T12:30:00.000Z",
@@ -315,7 +335,7 @@ class GestorRegistrarRecepcionBolsin {
         "",
         1.7,
         cmCordoba,
-        cmVillaMaria,
+        comisionMedicaUsuario,
         this.#estadoEnviadoBolsin,
         [remito00124, remito00125]
       ),
@@ -326,9 +346,9 @@ class GestorRegistrarRecepcionBolsin {
         "",
         1.2,
         cmRioCuarto,
-        cmVillaMaria,
+        comisionMedicaUsuario,
         this.#estadoEnviadoBolsin,
-        []
+        [this.#crearRemitoDeEjemplo("RM-2023-00126", "DOC-448", tipoOriginal, usarComisionMedicaCentral)]
       ),
       new Bolsin(
         "2026-06-20T08:40:00.000Z",
@@ -337,9 +357,9 @@ class GestorRegistrarRecepcionBolsin {
         "",
         1.4,
         cmSanFrancisco,
-        cmVillaMaria,
+        comisionMedicaUsuario,
         this.#estadoEnviadoBolsin,
-        []
+        [this.#crearRemitoDeEjemplo("RM-2023-00127", "DOC-449", tipoCopia, usarComisionMedicaCentral)]
       ),
       new Bolsin(
         "2026-06-20T08:45:00.000Z",
@@ -348,17 +368,43 @@ class GestorRegistrarRecepcionBolsin {
         "",
         1.1,
         cmCarlosPaz,
-        cmVillaMaria,
+        comisionMedicaUsuario,
         this.#estadoEnviadoBolsin,
-        []
+        [this.#crearRemitoDeEjemplo("RM-2023-00128", "DOC-450", tipoOriginal, usarComisionMedicaCentral)]
+      ),
+      new Bolsin(
+        "2026-06-20T08:50:00.000Z", "B-7000-SL", "BOLSIN-7000", "", 1.0,
+        comisionMedicaUsuario, cmCordoba, this.#estadoEnviadoBolsin,
+        [this.#crearRemitoDeEjemplo("RM-2023-00129", "DOC-451", tipoOriginal, false)]
       ),
     ];
   }
 
-  #buscarBolsinPorPrecinto(numeroPrecinto) {
-    return this.#bolsines.find(
+  #crearRemitoDeEjemplo(numero, numeroDocumento, tipo, usarComisionMedicaCentral) {
+    const fecha = "2026-06-20T08:25:00.000Z";
+    return new Remitos(fecha, numero, "Remito de prueba", this.#estadoEnviadoRemito, [
+      new DetalleRemitos(usarComisionMedicaCentral ? "Mesa de Entradas" : null,
+        new Documentacion("Informe médico", fecha, numeroDocumento, tipo, this.#estadoEnviadaDocumentacion)),
+    ]);
+  }
+
+  #buscarBolsinPorPrecinto(numeroPrecinto, bolsines = this.#bolsines) {
+    return bolsines.find(
       (bolsin) => bolsin.getNumeroPrecinto() === numeroPrecinto
     );
+  }
+
+  #validarSeleccion(numeroPrecinto, opcionRecepcionBolsin, documentosAfectados) {
+    const bolsin = this.#buscarBolsinPorPrecinto(numeroPrecinto, this.buscarBolsinesEstadoEnviado());
+    const opcion = this.#obtenerOpcionesRecepcion().find((item) => item.codigo === opcionRecepcionBolsin);
+    if (!bolsin || !opcion) throw new Error("El precinto no está disponible para tu comisión o la opción no es válida.");
+    if (!Array.isArray(documentosAfectados) || !documentosAfectados.every((numero) => typeof numero === "string") ||
+      new Set(documentosAfectados).size !== documentosAfectados.length) {
+      throw new Error("Identificá los documentos afectados sin repetirlos.");
+    }
+    const datosRecepcion = bolsin.validarRecepcion(opcionRecepcionBolsin, documentosAfectados);
+    const seleccion = JSON.stringify([numeroPrecinto, opcionRecepcionBolsin, [...documentosAfectados].sort()]);
+    return { bolsin, opcion, datosRecepcion, seleccion };
   }
 
   #obtenerOpcionesRecepcion() {

@@ -15,11 +15,12 @@ class DetalleRemitos {
     );
   }
 
-  actualizarEstadoDoc(estadoNuevoDocumentacion, fechaHoraActual, responsableCE = null) {
-    this.aceptarDocumentacion(
-      estadoNuevoDocumentacion,
+  actualizarEstadoDoc(estadoNuevoDocumentacion, fechaHoraActual, responsableCE = null, preparar = false) {
+    return this.getDocumentacion().actualizarEstadoDoc(
+      { ...estadoNuevoDocumentacion, areaCMDestino: this.#areaCMDestino },
       fechaHoraActual,
-      responsableCE
+      responsableCE,
+      preparar
     );
   }
 
@@ -27,10 +28,18 @@ class DetalleRemitos {
     return this.#documentacion;
   }
 
+  getTipoDocumentacion() {
+    return this.getDocumentacion().getTipoDocumentacion();
+  }
+
+  tieneAreaDestino() {
+    return typeof this.#areaCMDestino === "string" && this.#areaCMDestino.trim().length > 0;
+  }
+
   mostrarDocumentacion() {
     return {
       areaCMDestino: this.#areaCMDestino,
-      documentacion: this.#documentacion.getDatos(),
+      documentacion: this.getDocumentacion().getDatos(),
     };
   }
 }

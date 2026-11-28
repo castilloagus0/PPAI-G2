@@ -17,23 +17,23 @@ state "De Baja" as DE_BAJA
 REGISTRADA --> EN_REMITO : CU15 / remitar() 
 EN_REMITO --> REGISTRADA : CU17 / cancelar() 
 
-EN_REMITO --> BOLSIN_SALIENTE : CU19-20\nagregarABolsín()\n[remitos en bolsin=si]
+EN_REMITO --> BOLSIN_SALIENTE : CU19-20\nagregarABolsin()\n[remitos en bolsín = sí]
 BOLSIN_SALIENTE --> EN_REMITO : CU20-21 \neliminarDeBolsin() \n[documentacion se queda en bolsin = no]
 BOLSIN_SALIENTE --> BOLSIN_ENVIADO : CU27 / enviar()
-BOLSIN_SALIENTE --> BOLSIN_SALIENTE : CU20 / modificarDocEnBolsín()\n[documentacion se queda en bolsin = si]
+BOLSIN_SALIENTE --> BOLSIN_SALIENTE : CU20 / modificarDocEnBolsin()\n[documentación se queda en bolsín = sí]
 
-BOLSIN_ENVIADO --> RECIBIDA_ACEPTADA : CU28 / recibir()\n[documentacion=docRegistrada]
-BOLSIN_ENVIADO --> RECIBIDA_RECHAZADA : CU28 / recibir()\n[documentacion≠docRegistrada] ó [CM ≠ CM Destino]
-BOLSIN_ENVIADO --> NO_RECIBIDA : CU28 / recibir()\n[documentacion=incompleta]
-BOLSIN_ENVIADO --> REDIRIGIR : CU28 / recibir()\n[CM = CMC]
+BOLSIN_ENVIADO --> RECIBIDA_ACEPTADA : CU28 / recibir()\n[situación = contenido_igual]
+BOLSIN_ENVIADO --> RECIBIDA_RECHAZADA : CU28 / recibir()\n[situación = documentacion_no_corresponde]
+BOLSIN_ENVIADO --> NO_RECIBIDA : CU28 / recibir()\n[situación = falta_documentacion]
+BOLSIN_ENVIADO --> REDIRIGIR : CU28 / recibir()\n[situación = redirigir_documentacion y\ndestino es Comisión Médica Central y hay área de destino]
 
-NO_RECIBIDA --> REGISTRADA : CU 21 / corregir()
-NO_RECIBIDA --> DE_BAJA : CU9 / darDebaja() 
+NO_RECIBIDA --> REGISTRADA : CU31 / corregir()
+NO_RECIBIDA --> DE_BAJA : CU31 / darDebaja()
 
 RECIBIDA_RECHAZADA --> REGISTRADA : CU 31 / corregir()
 
-REDIRIGIR --> RECIBIDA_ACEPTADA : CU 28 / aceptar()\n[documentacion=docRegistrada]
-REDIRIGIR --> RECIBIDA_RECHAZADA : CU 28 / rechazar()\n[documentacion≠docRegistrada]
+REDIRIGIR --> RECIBIDA_ACEPTADA : Recepción interna / aceptar()\n[la documentación corresponde al área]
+REDIRIGIR --> RECIBIDA_RECHAZADA : Recepción interna / rechazar()\n[la documentación no corresponde al área]
 
 REGISTRADA --> DE_BAJA : CU9 / darDebaja() 
 

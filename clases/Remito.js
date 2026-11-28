@@ -54,7 +54,7 @@ class Remito {
   getDatos() {
     return {
       fecha: this.#fecha,
-      numero: this.#numero,
+      numero: this.getNumero(),
       remito: this.#remito,
       documentacion: this.getDocumentacion(),
       estado: this.#getCambioEstadoActual().getEstado().getNombre(),
@@ -71,7 +71,7 @@ class Remito {
   remitir(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual, responsableCE = null) {
     this.crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual, responsableCE);
     this.#detalleRemitos.forEach((detalle) =>
-      detalle.actualizarEstadoDoc(
+      detalle.getDocumentacion().remitir(
         estadoNuevoDocumentacion,
         fechaHoraActual,
         responsableCE
@@ -83,16 +83,43 @@ class Remito {
     estadoNuevoRemito,
     estadoNuevoDocumentacion,
     fechaHoraActual,
-    responsableCE = null
+    responsableCE = null,
+    preparar = false
   ) {
-    this.crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual, responsableCE);
-    this.#detalleRemitos.forEach((detalle) =>
-      detalle.actualizarEstadoDoc(
-        estadoNuevoDocumentacion,
+    const { situacion, afectados, esComisionMedicaCentral } = estadoNuevoDocumentacion;
+    const estadoAnterior = this.#getCambioEstadoActual().getEstado();
+    if (!estadoAnterior.esAmbitoRemito() || !estadoAnterior.esEnviado()) {
+      throw new Error(`El remito ${this.#numero} no está en bolsín enviado.`);
+    }
+    let remitoAfectado = false;
+    const documentos = this.#detalleRemitos.map((detalle) => {
+      const afectado = afectados.has(detalle.getDocumentacion().getNumero());
+      remitoAfectado ||= afectado;
+      return detalle.actualizarEstadoDoc(
+        { situacion: afectado ? situacion : "contenido_igual", esComisionMedicaCentral },
         fechaHoraActual,
-        responsableCE
-      )
-    );
+        responsableCE,
+        true
+      );
+    });
+    const estadoNuevo = remitoAfectado
+      ? estadoNuevoRemito.parcial ?? estadoAnterior
+      : estadoNuevoRemito.aceptado;
+    const aplicar = () => {
+      documentos.forEach((documento) => documento.aplicar());
+      if (estadoNuevo !== estadoAnterior) {
+        this.crearCambioEstadoRemito(estadoNuevo, fechaHoraActual, responsableCE);
+      }
+    };
+    if (preparar) return { estadoAnterior, estadoNuevo, documentos, aplicar };
+    aplicar();
+  }
+
+  getNumerosDocumentacion(soloConAreaDestino = false) {
+    const detalles = soloConAreaDestino
+      ? this.#detalleRemitos.filter((detalle) => detalle.tieneAreaDestino())
+      : this.#detalleRemitos;
+    return detalles.map((detalle) => detalle.getDocumentacion().getNumero());
   }
 
   crearCambioEstadoRemito(estadoNuevoRemito, fechaHoraActual, responsableCE = null) {

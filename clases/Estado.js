@@ -13,12 +13,17 @@ class Estado {
     return this.#ambito === "Remito";
   }
 
-    esAmbitoDocumentacion() {
+  esAmbitoDocumentacion() {
     return this.#ambito === "Documentacion";
   }
 
+  esAmbitoBolsin() {
+    return this.#ambito === "Bolsin";
+  }
+
   esEnviado() {
-    return this.#nombre === "Enviado";
+    return this.#nombre === "Enviado" ||
+      (this.esAmbitoRemito() && this.#nombre === "En Bolsín Enviado");
   }
 
   esRecibido() {

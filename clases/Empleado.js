@@ -11,6 +11,7 @@ class Empleado {
     this.#email = email;
     this.#nombre = nombre;
     this.#comisionMedica = comisionMedica;
+    comisionMedica?.registrarEmpleado(this);
   }
 
   esTuCM(comisionMedica) {
@@ -19,6 +20,14 @@ class Empleado {
 
   getCM() {
     return this.#comisionMedica;
+  }
+
+  esTuCMI(comisionMedica) {
+    return this.esTuCM(comisionMedica);
+  }
+
+  getCMI() {
+    return this.getCM();
   }
 
   getEmail() {

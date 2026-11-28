@@ -18,7 +18,7 @@ class PantallaRegistrarRecepcionBolsin{
   + mostrarOpcionesRecepcionBolsin()
   + tomarSeleccionBolsin()
   + tomarSeleccionOpcion()
-  + confirmarSeleccionOpc()
+  + confirmarSeleccionOpc(confirmado)
   + mostrarEjecucionExitosa()
 }
 
@@ -40,17 +40,24 @@ class GestorRegistrarRecepcionBolsin{
   + buscarCMUsuario()
   + buscarBolsinesEstadoEnviado()
   + buscarRemitosAsociadosABolsin()
-  + solicitarConfirmacionOpc()
-  + tomarConfirmacionOpc()
-  + actualizarEstadoBolsin()
+  + solicitarConfirmacionOpc(numeroPrecinto, opcionRecepcionBolsin, documentosAfectados)
+  + tomarConfirmacionOpc(numeroPrecinto, opcionRecepcionBolsin, confirmado, documentosAfectados)
+  + actualizarEstadoBolsin(numeroPrecinto, validacion)
   + obtenerFechaHoraActual()
   + finCU()
+  - validarSeleccion(numeroPrecinto, opcionRecepcionBolsin, documentosAfectados)
+  - buscarBolsinPorPrecinto(numeroPrecinto, bolsines)
 }
 class Sesion{
   - fechaHoraIn
   - fechaHoraEg
   + getUsuarioLog()
   + conocerEmpleado()
+}
+
+class Usuario{
+  - empleado: Empleado
+  + getEmpleado(): Empleado
 }
 
 class Empleado{
@@ -64,6 +71,7 @@ class Empleado{
   + getNombre()
   + getLegajo()
   + sosGCMI()
+  + getCM(): ComisionMedica
 }
 
 class ComisionMedica{
@@ -72,7 +80,14 @@ class ComisionMedica{
   - email
   - nombre
   - telefono
+  - esCentral: Boolean
   + getNombre()
+  + getCodigo()
+  + getEmail()
+  + esComisionMedicaCentral(): Boolean
+  + buscarBolsinesEstadoEnviado(bolsines): Bolsin[]
+  + registrarEmpleado(empleado)
+  + getEmpleados(): Empleado[]
 }
 
 'Se agrega el numero de precinto que se modifica cada vez que un bolsin cerrado necesita ser reabierto para agregar o sacar algun remito
@@ -90,6 +105,14 @@ class Bolsin{
   + getNumeroBolsin()
   + getNumeroPrecinto()
   + mostrarDatos()
+  + getCMDestino(): ComisionMedica
+  + getCmOrigen(): ComisionMedica
+  + buscarDatosRemitos()
+  + sosEnviado(): Boolean
+  + validarRecepcion(situacion, documentosAfectados)
+  + registrarRecepcion(estadoNuevoBolsin, fechaHoraActual, responsableCE, estadosRemito, datosRecepcion)
+  + actualizarEstado(estadoNuevoBolsin, fechaHoraActual, responsableCE)
+  - getCambioEstadoActual(): CambioEstadoBolsin
 }
 
 class Remito{
@@ -104,39 +127,47 @@ class Remito{
   + getDocumentacion()
   + remitir()
   + crearCambioEstadoRemito()
-  + getCambioEstadoActual()
+  - getCambioEstadoActual(): CambioEstadoRemito
+  + actualizarEstadoRem(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual, responsableCE, preparar)
+  + getNumerosDocumentacion(soloConAreaDestino)
 }
 
 class DetalleRemitos{
-  - areaCMCDestino
+  - areaCMCDestino {representado en JavaScript por areaCMDestino}
   + aceptarDocumentacion()
-  + actualizarEstadoDoc()
+  + actualizarEstadoDoc(estadoNuevoDocumentacion, fechaHoraActual, responsableCE, preparar)
   + getTipoDocumentacion()
   + mostrarDocumentacion()
+  + getDocumentacion(): Documentacion
+  + tieneAreaDestino(): Boolean
 }
 
-class Documentacion{
+class Documentacion <<Context>>{
   - asunto
   - fechaBase
   - numero
   + getAsunto()
+  + getNumero()
   + getDatos()
   + getDocumentacion()
-  + actualizarEstadoDoc()
+  + getTipoDocumentacion()
+  + actualizarEstadoDoc(estadoNuevo, fechaHoraActual, responsableCE, preparar)
   + remitar()
+  + remitir()
   + setEstado()
-  + getCambioEstadoActual()
+  - getCambioEstadoActual(): CambioEstadoDocumentacion
   + crearCambioEstadoDocumentacion()
   + cancelar()
   + agregarABolsin()
   + modificarDocEnBolsin()
   + eliminarDeBolsin()
   + enviar()
-  + recibir()
+  + recibir(datosRecepcion, fechaHoraActual, responsableCE, preparar)
   + aceptar()
   + rechazar()
   + corregir()
   + darDebaja() 
+  - transitar(evento, datos, fechaHoraActual, responsableCE, preparar)
 
 
 
@@ -158,6 +189,8 @@ class CambioEstadoBolsin{
   + setFechaHoraFin()
   + sosActual()
   + sosInvadido()
+  + sosEnviado(): Boolean
+  + getEstado(): Estado
 }
 
 class CambioEstadoRemito{
@@ -166,6 +199,7 @@ class CambioEstadoRemito{
   + new()
   + setFechaHoraFin()
   + sosActual()
+  + getEstado(): Estado
 
 }
 
@@ -176,6 +210,7 @@ class CambioEstadoDocumentacion{
   + setFechaHoraFin()
   + sosActual()
   + sosInvadido()
+  + getEstado(): EstadoDocumentacion
 }
 
 class Estado{
@@ -183,8 +218,11 @@ class Estado{
   - descripcion
   - nombre
   + esAmbitoRemito()
+  + esAmbitoBolsin(): Boolean
   + esAmbitoDocumentacion()
   + esRecibidoAceptado()
+  + esEnviado(): Boolean
+  + esRecibido(): Boolean
   + getAmbito()
   + getDescripcion()
   + getNombre()
@@ -193,6 +231,88 @@ class Estado{
   + setNombre()
 }
 
+class NotificadorRecepcionBolsin{
+  + notificarRecepcion(comisionMedicaOrigen, resultado)
+}
+
+' State se aplica a la entidad de la máquina entregada: Documentacion.
+' Estado conserva su nombre, atributos y operaciones, y sigue siendo
+' concreto para los catálogos de Bolsin y Remito.
+abstract class EstadoDocumentacion <<State>> {
+  + remitar()
+  + cancelar()
+  + agregarABolsin()
+  + modificarDocEnBolsin()
+  + eliminarDeBolsin()
+  + enviar()
+  + recibir(datosRecepcion): EstadoDocumentacion
+  + aceptar()
+  + rechazar()
+  + corregir()
+  + darDebaja()
+}
+
+class Registrada <<ConcreteState>> {
+  + remitar()
+  + darDebaja()
+}
+
+class EnRemito <<ConcreteState>> {
+  + cancelar()
+  + agregarABolsin()
+}
+
+class EnBolsinSaliente <<ConcreteState>> {
+  + modificarDocEnBolsin()
+  + eliminarDeBolsin()
+  + enviar()
+}
+
+class EnBolsinEnviado <<ConcreteState>> {
+  + recibir(datosRecepcion): EstadoDocumentacion
+}
+
+class RecibidaYAceptada <<ConcreteState>> {
+}
+
+class RecibidaYRechazada <<ConcreteState>> {
+  + corregir()
+}
+
+class ParaRedirigir <<ConcreteState>> {
+  + aceptar()
+  + rechazar()
+}
+
+class NoRecibida <<ConcreteState>> {
+  + corregir()
+  + darDebaja()
+}
+
+class DeBaja <<ConcreteState>> {
+}
+
+' El comportamiento por defecto rechaza eventos sin salida en la maquina.
+' Cada State concreto sobrescribe solamente sus eventos permitidos.
+' El State devuelve el destino al contexto, que registra el cambio con setEstado().
+' Durante el CU 28 se preparan todas las transiciones antes de registrar el historial.
+' Los setters heredados no modifican la identidad de estados del historial.
+' Los atributos de estados del gestor se conservan como informacion del resultado.
+
+Estado <|-- EstadoDocumentacion
+EstadoDocumentacion <|-- Registrada
+EstadoDocumentacion <|-- EnRemito
+EstadoDocumentacion <|-- EnBolsinSaliente
+EstadoDocumentacion <|-- EnBolsinEnviado
+EstadoDocumentacion <|-- RecibidaYAceptada
+EstadoDocumentacion <|-- RecibidaYRechazada
+EstadoDocumentacion <|-- ParaRedirigir
+EstadoDocumentacion <|-- NoRecibida
+EstadoDocumentacion <|-- DeBaja
+
+' /estadoActual se deriva de getCambioEstadoActual().getEstado().
+' No se agrega otro atributo almacenado ni se reemplaza el historial.
+Documentacion --> "1" EstadoDocumentacion : /estadoActual\n{derived}
 
 ' Relaciones
 PantallaRegistrarRecepcionBolsin ..> GestorRegistrarRecepcionBolsin
@@ -201,14 +321,20 @@ GestorRegistrarRecepcionBolsin ..> PantallaRegistrarRecepcionBolsin
 GestorRegistrarRecepcionBolsin ..> Sesion
 GestorRegistrarRecepcionBolsin ..> Bolsin
 GestorRegistrarRecepcionBolsin ..> Estado
-Sesion ..> " 1 "  Empleado
-Empleado --> "1 " ComisionMedica:  Comision Medica
-ComisionMedica "1 " <--> "1..*" Bolsin 
+GestorRegistrarRecepcionBolsin ..> ComisionMedica
+GestorRegistrarRecepcionBolsin --> "1" NotificadorRecepcionBolsin
+NotificadorRecepcionBolsin ..> ComisionMedica : origen
+Sesion --> "1" Usuario : usuario
+Usuario --> "1" Empleado : empleado
+ComisionMedica "1" <--> "0..*" Empleado : empleados
+Bolsin "0..*" --> "1" ComisionMedica : origen
+Bolsin "0..*" --> "1" ComisionMedica : destino
+ComisionMedica ..> Bolsin : busca en la colección recibida
 
-Bolsin --> CambioEstadoBolsin: 1..* CambioEstadoBolsin
+Bolsin --> "1..*" CambioEstadoBolsin: CambioEstadoBolsin
 Bolsin o--> "1..* " Remito: Remito
 Remito o--> "1..* " DetalleRemitos: DetalleRemitos
-Remito --> "1  " CambioEstadoRemito: CambioEstadoRemito 
+Remito --> "1..*" CambioEstadoRemito: CambioEstadoRemito
 
 DetalleRemitos --> "1 " Documentacion: Documentacion
 Documentacion --> "1 " TipoDocumentacion: TipoDocumentacion
@@ -216,13 +342,14 @@ Documentacion --> "1 " TipoDocumentacion: TipoDocumentacion
 Documentacion --> "1..* " CambioEstadoDocumentacion: CambioEstadoDocumentacion
 
 CambioEstadoBolsin --> "1 " Estado: Estado
-CambioEstadoBolsin --> "1 " Empleado: ResponsableCE
+CambioEstadoBolsin --> "0..1" Empleado: ResponsableCE
 
-CambioEstadoDocumentacion --> "1 " Estado: Estado
-CambioEstadoDocumentacion --> "1 " Empleado: ResponsableCE
+' Cada documento tiene un unico cambio vigente.
+CambioEstadoDocumentacion --> "1" EstadoDocumentacion: Estado
+CambioEstadoDocumentacion --> "0..1" Empleado: ResponsableCE
 
 CambioEstadoRemito --> "1 " Estado: Estado
-CambioEstadoRemito --> "1 " Empleado: ResponsableCE
+CambioEstadoRemito --> "0..1" Empleado: ResponsableCE
 
 @enduml
 

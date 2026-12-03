@@ -2,11 +2,14 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const GestorRegistrarRecepcionBolsin = require("./gestor/GestorRegistrarRecepcionBolsin");
+const Sesion = require("./clases/Sesion");
+const { crearPersistencia } = require("./persistencia");
 
 const PORT = process.env.PORT || 3000;
-const gestor = new GestorRegistrarRecepcionBolsin(null, {
-  usarComisionMedicaCentral: process.env.COMISION_MEDICA_CENTRAL === "1",
-});
+// Usuario logueado: «ebolsines» (Villa María) o «ebolsines.central» (Comisión Médica Central).
+const NOMBRE_USUARIO = process.env.USUARIO ||
+  (process.env.COMISION_MEDICA_CENTRAL === "1" ? "ebolsines.central" : "ebolsines");
+let gestor;
 
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
@@ -28,7 +31,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && url.pathname === "/api/registrar-recepcion-bolsin") {
-      return enviarJson(res, 200, gestor.registrarRecepcionBolsin());
+      return enviarJson(res, 200, await gestor.registrarRecepcionBolsin());
     }
 
     const matchRemitos = url.pathname.match(/^\/api\/bolsines\/([^/]+)\/remitos$/);
@@ -37,7 +40,7 @@ const server = http.createServer(async (req, res) => {
       return enviarJson(
         res,
         200,
-        gestor.buscarRemitosAsociadosABolsin(numeroPrecinto)
+        await gestor.buscarRemitosAsociadosABolsin(numeroPrecinto)
       );
     }
 
@@ -46,7 +49,7 @@ const server = http.createServer(async (req, res) => {
       return enviarJson(
         res,
         200,
-        gestor.solicitarConfirmacionOpc(
+        await gestor.solicitarConfirmacionOpc(
           cuerpo.numeroPrecinto,
           cuerpo.opcionRecepcionBolsin,
           cuerpo.documentosAfectados
@@ -59,7 +62,7 @@ const server = http.createServer(async (req, res) => {
       return enviarJson(
         res,
         200,
-        gestor.tomarConfirmacionOpc(
+        await gestor.tomarConfirmacionOpc(
           cuerpo.numeroPrecinto,
           cuerpo.opcionRecepcionBolsin,
           cuerpo.confirmado,
@@ -74,8 +77,24 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`Servidor iniciado en http://localhost:${PORT}`);
+async function iniciar() {
+  const persistencia = crearPersistencia();
+  await persistencia.inicializar();
+  const usuario = await persistencia.repositorios.usuarios.buscarPorNombreUsuario(NOMBRE_USUARIO);
+  if (!usuario) throw new Error(`No existe el usuario «${NOMBRE_USUARIO}».`);
+  gestor = new GestorRegistrarRecepcionBolsin(null, {
+    sesion: new Sesion(new Date().toISOString(), usuario),
+    bolsinRepositorio: persistencia.repositorios.bolsines,
+    estadoRepositorio: persistencia.repositorios.estados,
+  });
+  server.listen(PORT, () => {
+    console.log(`Servidor iniciado en http://localhost:${PORT} (usuario: ${NOMBRE_USUARIO})`);
+  });
+}
+
+iniciar().catch((error) => {
+  console.error("No se pudo iniciar el servidor:", error);
+  process.exit(1);
 });
 
 function servirArchivo(res, rutaArchivo) {

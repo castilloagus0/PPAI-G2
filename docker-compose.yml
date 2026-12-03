@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    image: ppai-g2
+    ports:
+      - "3000:3000"
+    environment:
+      # ebolsines → Villa María | ebolsines.central → Comisión Médica Central
+      USUARIO: ${USUARIO:-ebolsines}
+    volumes:
+      - ppai-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  ppai-data:

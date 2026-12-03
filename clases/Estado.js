@@ -34,6 +34,10 @@ class Estado {
     return this.#nombre === "Recibido y Aceptado";
   }
 
+  esRecibidoAceptadoParcial() {
+    return this.esAmbitoRemito() && this.#nombre === "Recibido y Aceptado Parcial";
+  }
+
   getAmbito() {
     return this.#ambito;
   }

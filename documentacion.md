@@ -23,30 +23,36 @@ La pantalla permite que el Encargado de Bolsines:
 - Confirme la operacion.
 - Actualice el estado del bolsin, de los remitos y de la documentacion.
 
-Como no se utiliza una base de datos real, el proyecto trabaja con datos cargados en memoria.
+Los datos se guardan en una base de datos **SQLite** mediante el ORM **Sequelize**. La primera vez que se inicia el servidor se cargan datos iniciales de prueba, y desde ahí cada recepción registrada queda guardada.
 
 ## Tecnologias utilizadas
 
-El proyecto fue realizado con tecnologias simples, sin frameworks pesados:
+Detalles de implementación solicitados por la consigna:
 
-- **Node.js** para ejecutar el servidor.
-- **JavaScript vanilla** para la logica del backend y frontend.
-- **HTML** para la estructura de la pantalla.
-- **CSS** para el diseno visual.
-- Datos hardcodeados en memoria para simular la informacion del sistema.
-
-No se utiliza base de datos, ORM ni framework frontend.
+| Aspecto | Elección |
+|---|---|
+| Lenguaje de programación | JavaScript (Node.js 22) |
+| Framework de programación | Ninguno en el backend (módulo `http` nativo de Node.js); frontend en JavaScript vanilla |
+| Tecnología | Web (servidor Node.js + navegador) |
+| Base de datos | SQLite 3 (archivo `data/ppai.sqlite`) |
+| Framework de persistencia | Sequelize 6 (ORM), con los patrones Repository y Data Mapper |
+| Contenedor (opcional) | Docker / Docker Compose |
 
 ## Estructura del proyecto
 
-El proyecto esta organizado en tres carpetas principales, siguiendo la separacion solicitada para el caso de uso:
+El proyecto esta organizado en cuatro capas: pantalla, gestor, clases de dominio y persistencia.
 
 ```text
 .
-├── clases
-├── gestor
-├── pantalla
+├── clases          # entidades de dominio (incluye el patrón State)
+├── gestor          # control del caso de uso
+├── pantalla        # interfaz (boundary)
+├── persistencia    # capa de persistencia (Sequelize + SQLite)
+├── test            # pruebas automatizadas
+├── data            # archivo SQLite (se crea al iniciar, no se versiona)
 ├── server.js
+├── Dockerfile
+├── docker-compose.yml
 └── documentacion.md
 ```
 
@@ -83,6 +89,8 @@ gestor/
 ```
 
 El gestor coordina el flujo principal del caso de uso. Es el encargado de pedir datos a las entidades, buscar los bolsines disponibles, obtener los remitos asociados y actualizar los estados cuando el usuario confirma la recepcion.
+
+Recibe por constructor la `Sesion` del usuario logueado y los repositorios `BolsinRepositorio` y `EstadoRepositorio`. Con ellos obtiene los bolsines y estados desde la base, opera sobre los objetos de dominio y al confirmar llama a `bolsinRepositorio.guardar(bolsin)`. Los métodos que acceden a la base son `async`.
 
 En terminos simples, el gestor funciona como el "director" de la operacion.
 
@@ -123,6 +131,42 @@ Estas clases representan los elementos principales del dominio:
 
 Cada clase tiene su propio archivo para mantener el proyecto ordenado y consistente con el diagrama de clases.
 
+### Carpeta `persistencia`
+
+Contiene la capa de persistencia. El gestor sólo conoce los **repositorios**; las entidades de `clases` no conocen la base de datos (no importan Sequelize ni tienen métodos `save`).
+
+```text
+persistencia/
+├── index.js                 # crearPersistencia(): arma conexión → modelos → mappers → repositorios
+├── config/database.js       # conexión Sequelize a SQLite (variable DB_STORAGE)
+├── ContextoPersistencia.js  # identity map + ids persistidos fuera del dominio
+├── modelos/                 # modelos Sequelize = tablas y claves foráneas
+├── mappers/                 # traducen fila ↔ objeto de dominio (Data Mapper)
+├── repositorios/            # BolsinRepositorio, EstadoRepositorio, UsuarioRepositorio
+├── seed/datosIniciales.js   # datos de prueba, creados como objetos de dominio
+└── scripts/reiniciarBase.js # npm run db:reset
+```
+
+Dependencias entre capas:
+
+```text
+Pantalla ──HTTP──► Gestor ──usa──► Entidades (clases/)
+                     │                 ▲
+                     └──► Repositorios ┘ (construyen y leen entidades)
+                              │
+                         Mappers → Modelos Sequelize → SQLite
+```
+
+Tablas: `comision_medica`, `empleado`, `usuario`, `estado`, `tipo_documentacion`, `bolsin`, `remito`, `detalle_remito`, `documentacion`, `cambio_estado_bolsin`, `cambio_estado_remito` y `cambio_estado_documentacion`.
+
+Decisiones principales:
+
+- **Patrón State persistido:** la tabla `estado` guarda `ambito` y `nombre`. `EstadoMapper` tiene un registro nombre → subclase de `EstadoDocumentacion`, así una documentación cargada desde la base vuelve a tener su estado concreto (`EnBolsinEnviado`, `RecibidaYAceptada`, etc.) y sigue validando transiciones.
+- **Historial:** cada cambio de estado es una fila. Al registrar la recepción se cierra el cambio vigente (`fecha_hora_fin`) y se inserta el nuevo con su empleado responsable.
+- **Transacción:** `BolsinRepositorio.guardar(bolsin)` guarda bolsín, remitos, detalles, documentación e historiales en una única transacción. Si algo falla, no queda una recepción a medias.
+- **Identidad:** las entidades de catálogo (comisiones, empleados, estados) se materializan una sola vez por base, de modo que el dominio puede seguir comparando por identidad. Los ids de las filas se guardan fuera del dominio.
+- **Rehidratación:** `Bolsin`, `Remito`, `Documentacion` y los `CambioEstado*` tienen un método estático `reconstruir(...)` para crear el objeto con su historial ya existente.
+
 ## Como funciona el sistema
 
 Cuando se inicia la aplicacion, el servidor Node.js muestra la pantalla principal en el navegador.
@@ -149,91 +193,27 @@ Con faltantes, los documentos marcados pasan a **No Recibida** y los remitos afe
 
 Una vez registrada la recepción, el CU 29 genera un aviso simulado en memoria para la comisión de origen. La pantalla distingue entre aviso simulado y falla de notificación. Una falla del aviso conserva el registro de recepción.
 
-## Datos simulados
+## Datos iniciales
 
-El sistema no tiene base de datos. Para poder ejecutar el caso de uso, se cargan datos de prueba directamente en memoria.
+Al iniciar el servidor por primera vez, se crean las tablas y se cargan datos de prueba desde `persistencia/seed/datosIniciales.js`. Para volver a ese estado inicial se ejecuta `npm run db:reset`.
 
-Entre los datos incluidos se encuentran:
+Usuarios disponibles (se elige con la variable `USUARIO`):
 
-- Comision Medica actual: **Villa Maria**.
-- Comisiones Medicas de origen:
-  - Cordoba.
-  - Rio Cuarto.
-  - San Francisco.
-  - Carlos Paz.
-- Bolsines pendientes:
-  - `B-9843-XC`
-  - `B-8821-KL`
-  - `B-7734-MN`
-  - `B-6612-PQ`
-- Remitos asociados:
-  - `RM-2023-00124`
-  - `RM-2023-00125`
-- Documentacion:
-  - Expediente Medico Junta Medica #445.
-  - Estudios Complementarios.
-  - Informe de Evaluacion Medica Laboral.
+| Usuario | Empleado | Comisión Médica |
+|---|---|---|
+| `ebolsines` (por defecto) | EB-1024 | Villa María |
+| `ebolsines.central` | EB-0001 | Comisión Médica Central |
+| `ebolsines.cordoba` | EB-2030 | Córdoba |
 
-Estos datos permiten probar el flujo sin necesidad de instalar o configurar una base de datos.
+Bolsines enviados:
 
-El precinto `B-7000-SL` es saliente y queda fuera del listado de recepción. Para probar A5 con una sesión de la Comisión Médica Central, ejecutar `COMISION_MEDICA_CENTRAL=1 node server.js`. La aceptación o rechazo posterior por el área está disponible en el dominio de `Documentacion` como interacción separada de la pantalla de recepción de bolsines.
+- Hacia **Villa María**: `B-9843-XC` (remitos `RM-2023-00124` y `RM-2023-00125`, documentos `DOC-445`, `DOC-446` y `DOC-447`), `B-8821-KL`, `B-7734-MN` y `B-6612-PQ`.
+- Hacia la **Comisión Médica Central** (documentación con área de destino): `C-9843-XC` (documentos `DOC-545` a `DOC-547`) y `C-8821-KL`.
+- `B-7000-SL` sale de Villa María hacia Córdoba, así que no aparece en el listado de recepción de Villa María.
 
-## Pantalla principal
+Para probar A5 (redirigir a otra área) con una sesión de la Comisión Médica Central, ejecutar `npm run start:central` o `USUARIO=ebolsines.central node server.js`. La aceptación o rechazo posterior por el área está disponible en el dominio de `Documentacion` como interacción separada de la pantalla de recepción de bolsines.
 
-La pantalla esta organizada en dos sectores principales.
-
-### Sector izquierdo
-
-Muestra los bolsines pendientes de recepcion.
-
-Incluye filtros para buscar por:
-
-- Comision Medica de origen.
-- Numero de precinto.
-
-Al seleccionar un bolsin, se actualiza automaticamente el detalle del sector derecho.
-
-### Sector derecho
-
-Muestra el detalle del bolsin seleccionado.
-
-Incluye:
-
-- Numero de precinto.
-- Remitos asociados.
-- Documentacion incluida en cada remito.
-- Opciones para indicar el estado de la recepcion.
-- Botones para cancelar o registrar la recepcion.
-
-## Endpoints principales
-
-Aunque la documentacion no busca ser profundamente tecnica, es util conocer las rutas principales que usa la pantalla.
-
-### `GET /`
-
-Muestra la pantalla principal.
-
-### `GET /api/registrar-recepcion-bolsin`
-
-Devuelve los datos iniciales del caso de uso:
-
-- Comision Medica del usuario.
-- Bolsines pendientes.
-- Opciones de recepcion.
-
-### `GET /api/bolsines/:numeroPrecinto/remitos`
-
-Devuelve los remitos asociados al bolsin seleccionado.
-
-### `POST /api/solicitar-confirmacion`
-
-Solicita la confirmación con `numeroPrecinto`, `opcionRecepcionBolsin` y, en A3 a A5, `documentosAfectados` con los números de los documentos marcados.
-
-### `POST /api/confirmacion`
-
-Usa la misma selección que se mostró al solicitar confirmación y recibe `confirmado` como booleano. Devuelve el resultado del registro y, si se registró, el estado del aviso a origen.
-
-Las pruebas del CU 28 se ejecutan con `node test/cu28.test.js`.
+Las pruebas se ejecutan con `npm test`. Usan una base SQLite en memoria, nueva en cada prueba: `test/cu28.test.js` cubre el caso de uso y `test/persistencia.test.js` cubre que los datos se guarden, se recuperen y se reviertan si falla la transacción.
 
 ## Requisitos para ejecutar el proyecto
 
@@ -242,7 +222,9 @@ Para ejecutar el proyecto desde cero se necesita tener instalado:
 - **Node.js**
 - Un navegador web moderno
 
-No es necesario instalar paquetes adicionales porque el servidor utiliza modulos nativos de Node.js.
+Las dependencias (`sequelize` y `sqlite3`) se instalan con `npm install`. No hace falta instalar un servidor de base de datos: SQLite guarda todo en un único archivo.
+
+Como alternativa, alcanza con tener **Docker** (ver más abajo).
 
 ## Como ejecutar el proyecto desde cero
 
@@ -262,13 +244,21 @@ node -v
 
 Si aparece una version, por ejemplo `v22.18.0`, significa que Node.js esta instalado correctamente.
 
-### 3. Iniciar el servidor
+### 3. Instalar dependencias
+
+```bash
+npm install
+```
+
+### 4. Iniciar el servidor
 
 Ejecutar:
 
 ```bash
-node server.js
+npm start
 ```
+
+La primera vez se crea `data/ppai.sqlite` con los datos iniciales.
 
 Si todo esta correcto, la terminal mostrara un mensaje similar a:
 
@@ -276,7 +266,7 @@ Si todo esta correcto, la terminal mostrara un mensaje similar a:
 Servidor iniciado en http://localhost:3000
 ```
 
-### 4. Abrir la aplicacion
+### 5. Abrir la aplicacion
 
 Ingresar desde el navegador a:
 
@@ -284,7 +274,7 @@ Ingresar desde el navegador a:
 http://localhost:3000
 ```
 
-### 5. Probar el flujo
+### 6. Probar el flujo
 
 Una vez abierta la pantalla:
 
@@ -312,6 +302,17 @@ En ese caso, la aplicacion se abre en:
 http://localhost:4000
 ```
 
+## Como ejecutar con Docker
+
+```bash
+docker compose up --build
+```
+
+La aplicación queda en `http://localhost:3000`. La base SQLite se guarda en el volumen `ppai-data`, así que los datos se mantienen aunque se reinicie el contenedor.
+
+- Usuario de la Comisión Médica Central: `USUARIO=ebolsines.central docker compose up`
+- Volver a los datos iniciales: `docker compose down -v` (borra el volumen)
+
 ## Como detener el servidor
 
 En la terminal donde esta corriendo el servidor, presionar:
@@ -322,11 +323,11 @@ Ctrl + C
 
 ## Consideraciones importantes
 
-- La informacion se guarda solo en memoria.
-- Si se reinicia el servidor, los datos vuelven a su estado inicial.
-- No hay persistencia en base de datos.
+- La información se guarda en SQLite (`data/ppai.sqlite`, o la ruta indicada en `DB_STORAGE`) y se mantiene aunque se reinicie el servidor.
+- `npm run db:reset` vuelve la base a los datos iniciales.
+- La notificación a la comisión de origen (CU 29) sigue siendo simulada.
 - El proyecto esta pensado para representar el caso de uso y no para funcionar como sistema productivo real.
-- La estructura respeta la separacion entre pantalla, gestor y clases de dominio.
+- La estructura respeta la separación entre pantalla, gestor, clases de dominio y persistencia.
 
 ## Resumen del flujo implementado
 

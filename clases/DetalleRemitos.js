@@ -24,6 +24,10 @@ class DetalleRemitos {
     );
   }
 
+  getAreaCMDestino() {
+    return this.#areaCMDestino;
+  }
+
   getDocumentacion() {
     return this.#documentacion;
   }

@@ -28,6 +28,25 @@ class Documentacion {
     ];
   }
 
+  // Persistencia: rehidrata una documentación con su historial de cambios de estado.
+  static reconstruir({ asunto, fechaBase, numero, tipoDocumentacion, cambiosEstado }) {
+    const documentacion = new Documentacion(asunto, fechaBase, numero, tipoDocumentacion, cambiosEstado[0].getEstado());
+    documentacion.#cambiosEstadoDocumentacion = [...cambiosEstado];
+    return documentacion;
+  }
+
+  getFechaBase() {
+    return this.#fechaBase;
+  }
+
+  getTipo() {
+    return this.#tipoDocumentacion;
+  }
+
+  getCambiosEstado() {
+    return [...this.#cambiosEstadoDocumentacion];
+  }
+
   aceptar(estadoNuevo, fechaHoraActual, responsableCE = null) {
     return this.#transitar("aceptar", estadoNuevo, fechaHoraActual, responsableCE);
   }

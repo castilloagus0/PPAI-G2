@@ -15,6 +15,29 @@ class Remito {
     this.#cambiosEstadoRemitos = [new CambioEstadoRemito(fecha, estado)];
   }
 
+  // Persistencia: rehidrata un remito con su historial de cambios de estado.
+  static reconstruir({ fecha, numero, remito, detalleRemitos, cambiosEstado }) {
+    const instancia = new Remito(fecha, numero, remito, cambiosEstado[0].getEstado(), detalleRemitos);
+    instancia.#cambiosEstadoRemitos = [...cambiosEstado];
+    return instancia;
+  }
+
+  getFecha() {
+    return this.#fecha;
+  }
+
+  getRemito() {
+    return this.#remito;
+  }
+
+  getDetalleRemitos() {
+    return [...this.#detalleRemitos];
+  }
+
+  getCambiosEstado() {
+    return [...this.#cambiosEstadoRemitos];
+  }
+
   actualizar(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual, responsableCE) {
     this.aceptar(
       estadoNuevoRemito,

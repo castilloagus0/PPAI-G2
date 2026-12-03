@@ -33,6 +33,30 @@ class Bolsin {
     this.#cambiosEstadoBolsin = [new CambioEstadoBolsin(fecha, estado)];
   }
 
+  // Persistencia: rehidrata un bolsín con su historial de cambios de estado.
+  static reconstruir({ fecha, numeroPrecinto, numeroBolsin, numeroDerecinto, peso, origen, cmDestino, remitos, cambiosEstado }) {
+    const bolsin = new Bolsin(fecha, numeroPrecinto, numeroBolsin, numeroDerecinto, peso, origen, cmDestino,
+      cambiosEstado[0].getEstado(), remitos);
+    bolsin.#cambiosEstadoBolsin = [...cambiosEstado];
+    return bolsin;
+  }
+
+  getFecha() {
+    return this.#fecha;
+  }
+
+  getNumeroDerecinto() {
+    return this.#numeroDerecinto;
+  }
+
+  getPeso() {
+    return this.#peso;
+  }
+
+  getCambiosEstado() {
+    return [...this.#cambiosEstadoBolsin];
+  }
+
   asociarRemito(remito) {
     this.#remitos.push(remito);
   }

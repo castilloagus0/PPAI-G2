@@ -24,6 +24,14 @@ class ComisionMedica {
     return this.#nombre;
   }
 
+  getDireccion() {
+    return this.#direccion;
+  }
+
+  getTelefono() {
+    return this.#telefono;
+  }
+
   getEmail() {
     return this.#email;
   }

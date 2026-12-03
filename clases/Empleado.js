@@ -30,6 +30,10 @@ class Empleado {
     return this.getCM();
   }
 
+  getApellido() {
+    return this.#apellido;
+  }
+
   getEmail() {
     return this.#email;
   }

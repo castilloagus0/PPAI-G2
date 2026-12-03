@@ -4,289 +4,293 @@ title Diagrama de clases del caso de uso número 28: Registrar recepción de bol
 
 class PantallaRegistrarRecepcionBolsin{
 
-  - Bolsin
-  - BolsinSelecc
-  - CMUsuarioLog
-  - opcionRegistroBolsin
-  - opcionSeleccion
-  - opcionCancelar
-  - opcionConfirmar
-  + habilitarVentana()
-  + mostrarCMUsuarioLog()
-  + mostrarBolsinesEstadoEnviado()
-  + mostrarDatosRemitos()
-  + mostrarOpcionesRecepcionBolsin()
-  + tomarSeleccionBolsin()
-  + tomarSeleccionOpcion()
-  + confirmarSeleccionOpc(confirmado)
-  + mostrarEjecucionExitosa()
+  - Bolsin: DatosBolsin[]
+  - BolsinSelecc: DatosBolsin
+  - CMUsuarioLog: DatosComisionMedica
+  - opcionRegistroBolsin: OpcionRecepcion[]
+  - opcionSeleccion: String
+  - opcionCancelar: Boolean
+  - opcionConfirmar: DatosConfirmacion
+  + seleccionarOpcionRegistrarBolsin(): void
+  + habilitarVentana(): void
+  + mostrarCMUsuarioLog(): void
+  + mostrarBolsinesEstadoEnviado(): void
+  + mostrarDatosRemitos(): void
+  + mostrarOpcionesRecepcionBolsin(): void
+  + tomarSeleccionBolsin(numeroPrecinto: String): void
+  + tomarSeleccionOpcion(): void
+  + confirmarSeleccionOpc(confirmado: Boolean): void
+  + mostrarEjecucionExitosa(): void
 }
 
 class GestorRegistrarRecepcionBolsin{
-  - CMUsuarioLog
-  - bolsinesEstadoEnviado
-  - remitosAsociadosABolsin
-  - fechaHoraActual
-  - estadoAnteriorBolsin
-  - estadoNuevoBolsin
-  - estadoAnteriorRemito
-  - estadoNuevoRemito
-  - estadoAnteriorDocumentacion
-  - estadoNuevoDocumentacion
+  - CMUsuarioLog: ComisionMedica
+  - bolsinesEstadoEnviado: Bolsin[]
+  - remitosAsociadosABolsin: DatosRemito[]
+  - fechaHoraActual: DateTime
+  - estadoAnteriorBolsin: Estado
+  - estadoNuevoBolsin: Estado
+  - estadoAnteriorRemito: Estado[]
+  - estadoNuevoRemito: Estado[]
+  - estadoAnteriorDocumentacion: EstadoDocumentacion[]
+  - estadoNuevoDocumentacion: EstadoDocumentacion[]
 
   
 
-  + registrarRecepcionBolsin()
-  + buscarCMUsuario()
-  + buscarBolsinesEstadoEnviado()
-  + buscarRemitosAsociadosABolsin()
-  + solicitarConfirmacionOpc(numeroPrecinto, opcionRecepcionBolsin, documentosAfectados)
-  + tomarConfirmacionOpc(numeroPrecinto, opcionRecepcionBolsin, confirmado, documentosAfectados)
-  + actualizarEstadoBolsin(numeroPrecinto, validacion)
-  + obtenerFechaHoraActual()
-  + finCU()
-  - validarSeleccion(numeroPrecinto, opcionRecepcionBolsin, documentosAfectados)
-  - buscarBolsinPorPrecinto(numeroPrecinto, bolsines)
+  + registrarRecepcionBolsin(): DatosInicio
+  + buscarCMUsuario(): DatosComisionMedica
+  + buscarBolsinesEstadoEnviado(): Bolsin[]
+  + buscarRemitosAsociadosABolsin(numeroPrecinto: String): DatosRemito[]
+  + solicitarConfirmacionOpc(numeroPrecinto: String, opcionRecepcionBolsin: String, documentosAfectados: String[]): ResultadoConfirmacion
+  + tomarConfirmacionOpc(numeroPrecinto: String, opcionRecepcionBolsin: String, confirmado: Boolean, documentosAfectados: String[]): ResultadoRecepcion
+  + actualizarEstadoBolsin(numeroPrecinto: String, validacion: ValidacionRecepcion): Boolean
+  + obtenerFechaHoraActual(): DateTime
+  + finCU(numeroPrecinto: String): ResultadoRecepcion
+  - validarSeleccion(numeroPrecinto: String, opcionRecepcionBolsin: String, documentosAfectados: String[]): ValidacionRecepcion
+  - buscarBolsinPorPrecinto(numeroPrecinto: String, bolsines: Bolsin[]): Bolsin
 }
 class Sesion{
-  - fechaHoraIn
-  - fechaHoraEg
-  + getUsuarioLog()
-  + conocerEmpleado()
+  - fechaHoraIn: DateTime
+  - fechaHoraEg: DateTime
+  + getUsuarioLog(): Usuario
+  + conocerCMUsuario(): DatosComisionMedica
+  + conocerEmpleado(): Empleado
 }
 
 class Usuario{
   - empleado: Empleado
   + getEmpleado(): Empleado
+  + conocerCM(): DatosComisionMedica
 }
 
 class Empleado{
-  - legajo
-  - apellido
-  - email
-  - nombre
-  + esTuCMI()
-  + getCMI()
-  + getEmail()
-  + getNombre()
-  + getLegajo()
-  + sosGCMI()
+  - legajo: String
+  - apellido: String
+  - email: String
+  - nombre: String
+  + esTuCMI(): Boolean
+  + getCMI(): ComisionMedica
+  + getEmail(): String
+  + getNombre(): String
+  + getLegajo(): String
+  + sosGCMI(): Boolean
   + getCM(): ComisionMedica
+  + obtenerDatosCM(): DatosComisionMedica
 }
 
 class ComisionMedica{
-  - codigo
-  - direccion
-  - email
-  - nombre
-  - telefono
+  - codigo: String
+  - direccion: String
+  - email: String
+  - nombre: String
+  - telefono: String
   - esCentral: Boolean
-  + getNombre()
-  + getCodigo()
-  + getEmail()
+  + getNombre(): String
+  + getCodigo(): String
+  + getEmail(): String
   + esComisionMedicaCentral(): Boolean
-  + buscarBolsinesEstadoEnviado(bolsines): Bolsin[]
-  + registrarEmpleado(empleado)
+  + buscarBolsinesEstadoEnviado(bolsines: Bolsin[]): Bolsin[]
+  + registrarEmpleado(empleado: Empleado): void
   + getEmpleados(): Empleado[]
 }
 
 'Se agrega el numero de precinto que se modifica cada vez que un bolsin cerrado necesita ser reabierto para agregar o sacar algun remito
 class Bolsin{
-  - fecha
-  - numeroPrecinto
-  - numeroBolsin 
-  - numeroDerecinto 
-  - peso
+  - fecha: DateTime
+  - numeroPrecinto: String
+  - numeroBolsin: String 
+  - numeroDerecinto: String 
+  - peso: Decimal
   - origen: ComisionMedica
   - cmDestino: ComisionMedica
-  + asociarRemito()
-  + crearCMOrigen()
-  + esTuCMOrigen()
-  + getNumeroBolsin()
-  + getNumeroPrecinto()
-  + mostrarDatos()
+  + asociarRemito(): void
+  + crearCMOrigen(): ComisionMedica
+  + esTuCMOrigen(): Boolean
+  + getNumeroBolsin(): String
+  + getNumeroPrecinto(): String
+  + mostrarDatos(): DatosBolsin
   + getCMDestino(): ComisionMedica
   + getCmOrigen(): ComisionMedica
-  + buscarDatosRemitos()
+  + buscarDatosRemitos(): DatosRemito[]
   + sosEnviado(): Boolean
-  + validarRecepcion(situacion, documentosAfectados)
-  + registrarRecepcion(estadoNuevoBolsin, fechaHoraActual, responsableCE, estadosRemito, datosRecepcion)
-  + actualizarEstado(estadoNuevoBolsin, fechaHoraActual, responsableCE)
+  + validarRecepcion(situacion: String, documentosAfectados: String[]): DatosRecepcion
+  + registrarRecepcion(estadoNuevoBolsin: Estado, fechaHoraActual: DateTime, responsableCE: Empleado, estadosRemito: EstadosRemito, datosRecepcion: DatosRecepcion): ResultadoRegistroBolsin
+  + actualizarEstado(estadoNuevoBolsin: Estado, fechaHoraActual: DateTime, responsableCE: Empleado): void
   - getCambioEstadoActual(): CambioEstadoBolsin
 }
 
 class Remito{
-  - fecha
-  - numero
-  - remito
-  + actualizar()
-  + aceptar()
-  + getNumero()
-  + getAsunto()
-  + getDatos()
-  + getDocumentacion()
-  + remitir()
-  + crearCambioEstadoRemito()
+  - fecha: DateTime
+  - numero: String
+  - remito: String
+  + actualizar(): void
+  + aceptar(): void
+  + getNumero(): String
+  + getAsunto(): String
+  + getDatos(): DatosRemito
+  + getDocumentacion(): DatosDetalleRemito[]
+  + remitir(): void
+  + crearCambioEstadoRemito(): void
   - getCambioEstadoActual(): CambioEstadoRemito
-  + actualizarEstadoRem(estadoNuevoRemito, estadoNuevoDocumentacion, fechaHoraActual, responsableCE, preparar)
-  + getNumerosDocumentacion(soloConAreaDestino)
+  + actualizarEstadoRem(estadoNuevoRemito: EstadosRemito, estadoNuevoDocumentacion: DatosRecepcion, fechaHoraActual: DateTime, responsableCE: Empleado, preparar: Boolean): TransicionRemito
+  + getNumerosDocumentacion(soloConAreaDestino: Boolean): String[]
 }
 
 class DetalleRemitos{
-  - areaCMCDestino {representado en JavaScript por areaCMDestino}
-  + aceptarDocumentacion()
-  + actualizarEstadoDoc(estadoNuevoDocumentacion, fechaHoraActual, responsableCE, preparar)
-  + getTipoDocumentacion()
-  + mostrarDocumentacion()
+  - areaCMCDestino: String {representado en JavaScript por areaCMDestino}
+  + aceptarDocumentacion(): void
+  + actualizarEstadoDoc(estadoNuevoDocumentacion: DatosRecepcion, fechaHoraActual: DateTime, responsableCE: Empleado, preparar: Boolean): ResultadoTransicionDocumentacion
+  + getTipoDocumentacion(): String
+  + mostrarDocumentacion(): DatosDetalleRemito
   + getDocumentacion(): Documentacion
   + tieneAreaDestino(): Boolean
 }
 
 class Documentacion <<Context>>{
-  - asunto
-  - fechaBase
-  - numero
-  + getAsunto()
-  + getNumero()
-  + getDatos()
-  + getDocumentacion()
-  + getTipoDocumentacion()
-  + actualizarEstadoDoc(estadoNuevo, fechaHoraActual, responsableCE, preparar)
-  + remitar()
-  + remitir()
-  + setEstado()
+  - asunto: String
+  - fechaBase: DateTime
+  - numero: String
+  + getAsunto(): String
+  + getNumero(): String
+  + getDatos(): DatosDocumentacion
+  + getDocumentacion(): String
+  + getTipoDocumentacion(): String
+  + actualizarEstadoDoc(estadoNuevo: DatosRecepcion, fechaHoraActual: DateTime, responsableCE: Empleado, preparar: Boolean): ResultadoTransicionDocumentacion
+  + remitar(): ResultadoTransicionDocumentacion
+  + remitir(): ResultadoTransicionDocumentacion
+  + setEstado(siguienteEstado: EstadoDocumentacion, fechaHoraActual: DateTime, responsable: Empleado): void
   - getCambioEstadoActual(): CambioEstadoDocumentacion
-  + crearCambioEstadoDocumentacion()
-  + cancelar()
-  + agregarABolsin()
-  + modificarDocEnBolsin()
-  + eliminarDeBolsin()
-  + enviar()
-  + recibir(datosRecepcion, fechaHoraActual, responsableCE, preparar)
-  + aceptar()
-  + rechazar()
-  + corregir()
-  + darDebaja() 
-  - transitar(evento, datos, fechaHoraActual, responsableCE, preparar)
+  + crearCambioEstadoDocumentacion(): void
+  + cancelar(): ResultadoTransicionDocumentacion
+  + agregarABolsin(): ResultadoTransicionDocumentacion
+  + modificarDocEnBolsin(): ResultadoTransicionDocumentacion
+  + eliminarDeBolsin(): ResultadoTransicionDocumentacion
+  + enviar(): ResultadoTransicionDocumentacion
+  + recibir(datosRecepcion: DatosRecepcion, fechaHoraActual: DateTime, responsableCE: Empleado, preparar: Boolean): ResultadoTransicionDocumentacion
+  + aceptar(): ResultadoTransicionDocumentacion
+  + rechazar(): ResultadoTransicionDocumentacion
+  + corregir(): ResultadoTransicionDocumentacion
+  + darDebaja(): ResultadoTransicionDocumentacion
+  - transitar(evento: String, datos: Object, fechaHoraActual: DateTime, responsableCE: Empleado, preparar: Boolean): ResultadoTransicionDocumentacion
 
 
 
 }
 
 class TipoDocumentacion{
-  - descripcion
-  - nombre
-  + getDescripcion()
-  + getNombre()
-  + setDescripcion()
-  + setNombre()
+  - descripcion: String
+  - nombre: String
+  + getDescripcion(): String
+  + getNombre(): String
+  + setDescripcion(): void
+  + setNombre(): void
 }
 
 class CambioEstadoBolsin{
-  - fechaHoraFin
-  - fechaHoraInicio
-  + new()
-  + setFechaHoraFin()
-  + sosActual()
-  + sosInvadido()
+  - fechaHoraFin: DateTime
+  - fechaHoraInicio: DateTime
+  + new(fechaHoraActual: DateTime, estadoRecibido: Estado, responsable: Empleado): CambioEstadoBolsin
+  + setFechaHoraFin(fechaHoraActual: DateTime): void
+  + sosActual(): Boolean
+  + sosInvadido(): Boolean
   + sosEnviado(): Boolean
   + getEstado(): Estado
 }
 
 class CambioEstadoRemito{
-  - fechaHoraFin
-  - fechaHoraInicio
-  + new()
-  + setFechaHoraFin()
-  + sosActual()
+  - fechaHoraFin: DateTime
+  - fechaHoraInicio: DateTime
+  + new(fechaHoraActual: DateTime, estadoDelRemito: Estado, responsable: Empleado): CambioEstadoRemito
+  + setFechaHoraFin(fechaHoraActual: DateTime): void
+  + sosActual(): Boolean
   + getEstado(): Estado
 
 }
 
 class CambioEstadoDocumentacion{
-  - fechaHoraFin
-  - fechaHoraInicio
-  + new()
-  + setFechaHoraFin()
-  + sosActual()
-  + sosInvadido()
+  - fechaHoraFin: DateTime
+  - fechaHoraInicio: DateTime
+  + new(fechaHoraActual: DateTime, siguienteEstado: EstadoDocumentacion, responsable: Empleado): CambioEstadoDocumentacion
+  + setFechaHoraFin(fechaHoraActual: DateTime): void
+  + sosActual(): Boolean
+  + sosInvadido(): Boolean
   + getEstado(): EstadoDocumentacion
 }
 
 class Estado{
-  - ambito
-  - descripcion
-  - nombre
-  + esAmbitoRemito()
+  - ambito: String
+  - descripcion: String
+  - nombre: String
+  + esAmbitoRemito(): Boolean
   + esAmbitoBolsin(): Boolean
-  + esAmbitoDocumentacion()
-  + esRecibidoAceptado()
+  + esAmbitoDocumentacion(): Boolean
+  + esRecibidoAceptado(): Boolean
   + esEnviado(): Boolean
   + esRecibido(): Boolean
-  + getAmbito()
-  + getDescripcion()
-  + getNombre()
-  + setAmbito()
-  + setDescripcion()
-  + setNombre()
+  + getAmbito(): String
+  + getDescripcion(): String
+  + getNombre(): String
+  + setAmbito(): void
+  + setDescripcion(): void
+  + setNombre(): void
 }
 
 class NotificadorRecepcionBolsin{
-  + notificarRecepcion(comisionMedicaOrigen, resultado)
+  + notificarRecepcion(comisionMedicaOrigen: ComisionMedica, resultado: ResultadoRecepcion): String
 }
 
 ' State se aplica a la entidad de la máquina entregada: Documentacion.
 ' Estado conserva su nombre, atributos y operaciones, y sigue siendo
 ' concreto para los catálogos de Bolsin y Remito.
 abstract class EstadoDocumentacion <<State>> {
-  + remitar()
-  + cancelar()
-  + agregarABolsin()
-  + modificarDocEnBolsin()
-  + eliminarDeBolsin()
-  + enviar()
-  + recibir(datosRecepcion): EstadoDocumentacion
-  + aceptar()
-  + rechazar()
-  + corregir()
-  + darDebaja()
+  + remitar(): EstadoDocumentacion
+  + cancelar(): EstadoDocumentacion
+  + agregarABolsin(): EstadoDocumentacion
+  + modificarDocEnBolsin(): EstadoDocumentacion
+  + eliminarDeBolsin(): EstadoDocumentacion
+  + enviar(): EstadoDocumentacion
+  + recibir(datosRecepcion: DatosRecepcion): EstadoDocumentacion
+  + aceptar(): EstadoDocumentacion
+  + rechazar(): EstadoDocumentacion
+  + corregir(): EstadoDocumentacion
+  + darDebaja(): EstadoDocumentacion
 }
 
 class Registrada <<ConcreteState>> {
-  + remitar()
-  + darDebaja()
+  + remitar(): EstadoDocumentacion
+  + darDebaja(): EstadoDocumentacion
 }
 
 class EnRemito <<ConcreteState>> {
-  + cancelar()
-  + agregarABolsin()
+  + cancelar(): EstadoDocumentacion
+  + agregarABolsin(): EstadoDocumentacion
 }
 
 class EnBolsinSaliente <<ConcreteState>> {
-  + modificarDocEnBolsin()
-  + eliminarDeBolsin()
-  + enviar()
+  + modificarDocEnBolsin(): EstadoDocumentacion
+  + eliminarDeBolsin(): EstadoDocumentacion
+  + enviar(): EstadoDocumentacion
 }
 
 class EnBolsinEnviado <<ConcreteState>> {
-  + recibir(datosRecepcion): EstadoDocumentacion
+  + recibir(datosRecepcion: DatosRecepcion): EstadoDocumentacion
 }
 
 class RecibidaYAceptada <<ConcreteState>> {
 }
 
 class RecibidaYRechazada <<ConcreteState>> {
-  + corregir()
+  + corregir(): EstadoDocumentacion
 }
 
 class ParaRedirigir <<ConcreteState>> {
-  + aceptar()
-  + rechazar()
+  + aceptar(): EstadoDocumentacion
+  + rechazar(): EstadoDocumentacion
 }
 
 class NoRecibida <<ConcreteState>> {
-  + corregir()
-  + darDebaja()
+  + corregir(): EstadoDocumentacion
+  + darDebaja(): EstadoDocumentacion
 }
 
 class DeBaja <<ConcreteState>> {
@@ -294,7 +298,7 @@ class DeBaja <<ConcreteState>> {
 
 ' El comportamiento por defecto rechaza eventos sin salida en la maquina.
 ' Cada State concreto sobrescribe solamente sus eventos permitidos.
-' El State devuelve el destino al contexto, que registra el cambio con setEstado().
+' El State devuelve el destino al contexto, que registra el cambio con setEstado(siguienteEstado, fechaHoraActual, responsable).
 ' Durante el CU 28 se preparan todas las transiciones antes de registrar el historial.
 ' Los setters heredados no modifican la identidad de estados del historial.
 ' Los atributos de estados del gestor se conservan como informacion del resultado.
@@ -313,6 +317,13 @@ EstadoDocumentacion <|-- DeBaja
 ' /estadoActual se deriva de getCambioEstadoActual().getEstado().
 ' No se agrega otro atributo almacenado ni se reemplaza el historial.
 Documentacion --> "1" EstadoDocumentacion : /estadoActual\n{derived}
+
+' DatosComisionMedica contiene la referencia a ComisionMedica y su nombre.
+' Tipos de datos compuestos: Datos* y Resultado* son registros de información;
+' OpcionRecepcion y ValidacionRecepcion son registros del caso de uso.
+' TransicionRemito contiene estados, documentos y la operación aplicar.
+' ResultadoTransicionDocumentacion es EstadoDocumentacion o una transición
+' preparada con estados y la operación aplicar.
 
 ' Relaciones
 PantallaRegistrarRecepcionBolsin ..> GestorRegistrarRecepcionBolsin

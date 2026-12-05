@@ -1,0 +1,65 @@
+@startuml CU 28 State Documentacion DS (DC original sin cambios)
+title Patrón State 
+
+entity "detalle:DetalleRemitos" as DetalleRemitos
+entity "documentacion:Documentacion\n<<Context>>" as Documentacion
+entity "vigente:CambioEstadoDocumentacion" as CED
+entity "estadoVigente:EstadoDocumentacion\n(EnBolsinEnviado)\n<<State>>" as State
+entity "nuevo:CambioEstadoDocumentacion" as CEDRA
+
+DetalleRemitos -> Documentacion : actualizarEstadoDoc(estadoNuevo: DatosRecepcion, fechaHoraActual: DateTime, responsableCE: Empleado, preparar: Boolean): ResultadoTransicionDocumentacion
+activate Documentacion
+
+Documentacion -> Documentacion : recibir(datosRecepcion: DatosRecepcion, fechaHoraActual: DateTime, responsableCE: Empleado, preparar: Boolean): ResultadoTransicionDocumentacion
+
+' 1) El contexto averigua cuál es su estado vigente (no se guarda: es derivado)
+Documentacion -> Documentacion : getCambioEstadoActual(): CambioEstadoDocumentacion
+loop Por cada cambio de estado de la documentación
+  Documentacion -> CED : sosActual(): Boolean
+end
+Documentacion -> CED : getEstado(): EstadoDocumentacion
+CED --> Documentacion : estadoVigente
+
+' 2) Delegación polimórfica: el comportamiento depende del estado vigente
+Documentacion -> State : recibir(datosRecepcion: DatosRecepcion): EstadoDocumentacion
+activate State
+
+' 3) El estado concreto decide el estado destino y lo instancia
+alt contenido_igual
+  create entity "siguiente:RecibidaYAceptada" as S1
+  State -> S1 : new()
+  State --> Documentacion : siguienteEstado = RecibidaYAceptada
+else falta_documentacion
+  create entity "siguiente:NoRecibida" as S2
+  State -> S2 : new()
+  State --> Documentacion : siguienteEstado = NoRecibida
+else documentacion_no_corresponde
+  create entity "siguiente:RecibidaYRechazada" as S3
+  State -> S3 : new()
+  State --> Documentacion : siguienteEstado = RecibidaYRechazada
+else redirigir_documentacion (CM destino central y con área)
+  create entity "siguiente:ParaRedirigir" as S4
+  State -> S4 : new()
+  State --> Documentacion : siguienteEstado = ParaRedirigir
+else Evento no permitido en este estado o datos inválidos
+  State --> Documentacion : transición rechazada\n(implementación por defecto de EstadoDocumentacion)
+end
+deactivate State
+
+Documentacion --> DetalleRemitos : transición preparada (siguienteEstado) o error
+deactivate Documentacion
+
+
+Documentacion -> Documentacion : setEstado(siguienteEstado: EstadoDocumentacion, fechaHoraActual: DateTime, responsable: Empleado): void
+activate Documentacion
+Documentacion -> Documentacion : crearCambioEstadoDocumentacion(): void
+Documentacion -> Documentacion : getCambioEstadoActual(): CambioEstadoDocumentacion
+loop Por cada cambio de estado de la documentación
+  Documentacion -> CED : sosActual(): Boolean
+end
+Documentacion -> CED : setFechaHoraFin(fechaHoraActual: DateTime): void
+create CEDRA
+Documentacion -> CEDRA : new(fechaHoraActual: DateTime, siguienteEstado: EstadoDocumentacion, responsable: Empleado): CambioEstadoDocumentacion
+deactivate Documentacion
+
+@enduml

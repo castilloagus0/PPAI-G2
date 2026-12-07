@@ -28,6 +28,7 @@ EncargadoDeBolsines -> PantallaRegistroBolsines : seleccionarOpcionRegistrarBols
 PantallaRegistroBolsines -> PantallaRegistroBolsines : habilitarVentana(): void
 PantallaRegistroBolsines -> GestorRegistroBolsines : registrarRecepcionBolsin(): DatosInicio
 GestorRegistroBolsines -> GestorRegistroBolsines : buscarCMUsuario(): DatosComisionMedica
+
 GestorRegistroBolsines -> Sesion : conocerCMUsuario(): DatosComisionMedica
 Sesion -> Usuario : conocerCM(): DatosComisionMedica
 Usuario -> Empleado : obtenerDatosCM(): DatosComisionMedica

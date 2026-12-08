@@ -3,7 +3,6 @@
 title Diagrama de clases del caso de uso número 28: Registrar recepción de bolsín
 
 class PantallaRegistrarRecepcionBolsin{
-
   - Bolsin
   - BolsinSelecc
   - CMUsuarioLog
@@ -206,15 +205,19 @@ class Estado{
 }
 
 
-' Relaciones
+' Relaciones de dependencia
 PantallaRegistrarRecepcionBolsin ..> GestorRegistrarRecepcionBolsin
 GestorRegistrarRecepcionBolsin ..> PantallaRegistrarRecepcionBolsin
 
 GestorRegistrarRecepcionBolsin ..> Sesion
 GestorRegistrarRecepcionBolsin ..> Bolsin
 GestorRegistrarRecepcionBolsin ..> Estado
+GestorRegistrarRecepcionBolsin ..> ComisionMedica
 
 
+
+
+' Relaciones de asociación
 Sesion --> "1" Usuario
 
 Usuario --> "1" Empleado

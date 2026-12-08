@@ -20,11 +20,13 @@ entity "__Estado__" as Estado #LightBlue
 entity "__Actual:Estado__" as EstadoActual
 entity "__Remito__" as Remito #LightBlue
 entity "__DetalleRemito__" as DetalleRemito #LightBlue
-entity "__Act:CambioEstadoRemito__" as CER
+entity "__:CambioEstadoRemito__" as CER
+entity "__Actual:CambioEstadoRemito__" as CERA
 entity "__RecibidoYAceptado:CambioEstadoRemito__" as CERRA
 entity "__Documentacion__" as Documentacion #LightBlue
 entity "__TipoDocumentacion__" as TD #LightBlue
-entity "__Actual:CambioEstadoDocumentacion__" as CED
+entity "__:CambioEstadoDocumentacion__" as CED
+entity "__Actual:CambioEstadoDocumentacion__" as CEDA
 entity "__RecibidoYAceptado:CambioEstadoDocumentacion__" as CEDRA
 participant "Notificar recepción de bolsín\n[from Servidor de Correo]" as CU29
 
@@ -60,10 +62,7 @@ loop Mientras haya bolsines
     end
 end
 
-loop Por cada bolsín elegible
-  GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarBolsinesEstadoEnviado()
-end
-
+GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarBolsinesEstadoEnviado()
 
 EncargadoDeBolsines -> PantallaRegistroBolsines : tomarSeleccionBolsin()
 PantallaRegistroBolsines -> GestorRegistroBolsines : tomarSeleccionBolsin()
@@ -97,17 +96,19 @@ PantallaRegistroBolsines -> GestorRegistroBolsines : tomarConfirmacionOpc()
 GestorRegistroBolsines -> GestorRegistroBolsines : actualizarEstadoBolsin()
 GestorRegistroBolsines -> GestorRegistroBolsines : obtenerFechaHoraActual()
 
-
-GestorRegistroBolsines -> Estado : *esRecibido()
-GestorRegistroBolsines -> Estado : *esAmbitoRemito()
-GestorRegistroBolsines -> Estado : *esAmbitoDocumentacion()
-GestorRegistroBolsines -> Estado : *esRecibidoAceptado()
-
 GestorRegistroBolsines -> SB : actualizarEstado()
 
+SB -> Estado : *esRecibido()
+SB -> Estado : *esAmbitoRemito()
+SB -> Estado : *esAmbitoDocumentacion()
+SB -> Estado : *esRecibidoAceptado()
+
 SB -> SB : getCambioEstAct()
+SB -> CEB : *sosActual()
+
 SB -> CEBA : setFechaHoraFin()
 SB -> SB : crearCambioEstadoBolsin()
+
 create CEBR
 SB --> CEBR : new()
 
@@ -116,7 +117,8 @@ loop Mientras haya remitos
     SB -> Remito : actualizarEstadoRem()
 
     Remito -> Remito : getCambioEstActual()
-    Remito -> CER : setFechaHoraFin()
+    Remito -> CER : *sosActual()
+    Remito -> CERA : setFechaHoraFin()
     Remito -> Remito : crearCambioEstadoRemito()
 
     create CERRA
@@ -128,7 +130,8 @@ loop Mientras haya remitos
         DetalleRemito -> Documentacion : actualizarEstado()
 
         Documentacion -> Documentacion : getCambioEstActual()
-        Documentacion -> CED : setFechaHoraFin()
+        Documentacion -> CED : *sosActual()
+        Documentacion -> CEDA : setFechaHoraFin()
         Documentacion -> Documentacion : recibir()
 
         create CEDRA
@@ -144,6 +147,4 @@ GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarEjecucionExitosa()
 
 GestorRegistroBolsines -> GestorRegistroBolsines : finCU()
 
-@enduml
-
-A la derecha tengo el codigo de diagrama de clases                            
+@enduml                           

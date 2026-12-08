@@ -8,8 +8,8 @@
 
 ## Diagrama de secuencia
 
-- [ ] En el diagrama de secuencia el CM no debe buscar el bolsín.
-- [ ] El CM origen debe conocer al empleado.
+- [X] En el diagrama de secuencia el CM no debe buscar el bolsín.
+- [ ] El CM origen debe conocer al empleado. // Este no entiendo a qué hace referencia
 - [x] En el diagrama de secuencia se debe hacer de la clase Gestor a la Comisión Médica, no se puede cortar.
 - [x] Nombre de métodos de cambio de estado ME (`recibir()`).
 - [x] Nombre del método `esTuCMOrigen` (LOOP bolsines).

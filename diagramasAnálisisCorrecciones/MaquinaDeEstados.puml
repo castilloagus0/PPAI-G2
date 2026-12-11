@@ -17,10 +17,10 @@ state "De Baja" as DE_BAJA
 REGISTRADA --> EN_REMITO : CU15 / remitar() 
 EN_REMITO --> REGISTRADA : CU17 / cancelar() 
 
-EN_REMITO --> BOLSIN_SALIENTE : CU19-20\nagregarABolsín()\n[remitos en bolsin=si]
+EN_REMITO --> BOLSIN_SALIENTE : CU19-20\nagregarABolsin()\n[remitos en bolsin=si]
 BOLSIN_SALIENTE --> EN_REMITO : CU20-21 \neliminarDeBolsin() \n[documentacion se queda en bolsin = no]
 BOLSIN_SALIENTE --> BOLSIN_ENVIADO : CU27 / enviar()
-BOLSIN_SALIENTE --> BOLSIN_SALIENTE : CU20 / modificarDocEnBolsín()\n[documentacion se queda en bolsin = si]
+BOLSIN_SALIENTE --> BOLSIN_SALIENTE : CU20 / modificarDocEnBolsin()\n[documentacion se queda en bolsin = si]
 
 BOLSIN_ENVIADO --> RECIBIDA_ACEPTADA : CU28 / recibir()\n[documentacion=docRegistrada]
 BOLSIN_ENVIADO --> RECIBIDA_RECHAZADA : CU28 / recibir()\n[documentacion≠docRegistrada] ó [CM ≠ CM Destino]

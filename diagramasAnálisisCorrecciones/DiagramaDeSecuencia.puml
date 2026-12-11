@@ -1,150 +1,191 @@
-@startuml CU 28 DS
+@startuml CU28_FlujoPrincipal
+title CU 28: Registrar recepción de bolsín — flujo básico
+hide footbox
+autonumber
 
-title Diagrama de secuencia del caso de uso número 28: Registrar recepción de bolsín
+actor "Encargado de Bolsines" as Encargado
+boundary ":PantallaRegistrarRecepcionBolsin" as Pantalla
+control ":GestorRegistrarRecepcionBolsin" as Gestor
+entity "logueada:Sesion" as Sesion
+entity "logueado:Usuario" as Usuario
+entity "responsable:Empleado" as Empleado
+entity "destino:ComisionMedica" as Comision
+entity ":Bolsin" as Bolsin
+entity "vigente:CambioEstadoBolsin" as CambioBolsin
+entity "actual:EnviadoBolsin" as EstadoBolsin
+entity ":Remito" as Remito
+entity ":DetalleRemitos" as Detalle
+entity ":Documentacion" as Documentacion
+entity ":TipoDocumentacion" as Tipo
+participant "CU 29: Notificar recepción de bolsín" as Notificar
 
-actor ":__EncargadoDeBolsines__" as EncargadoDeBolsines
+Encargado -> Pantalla : habilitarVentana()
+Pantalla -> Gestor : registrarRecepcionBolsin()
+Gestor -> Gestor : buscarCMUsuario()
+Gestor -> Sesion : getUsuarioLog()
+Sesion --> Gestor : usuario
+Gestor -> Usuario : conocerEmpleado()
+Usuario --> Gestor : empleadoResponsable
+Gestor -> Empleado : getCMI()
+Empleado --> Gestor : comisionMedicaDestino
+Gestor -> Comision : getNombre()
+Comision --> Gestor : nombre
+Gestor -> Pantalla : mostrarCMUsuarioLog()
 
-'Cm= Comision Medica, C.E.B = Cambio de Estado de Bolsin, C.E.R = Cambio de Estado de Remito, C.E.D = Cambio de Estado de Documentacion, CEDRA= Cambio de Estado de Documentacion Recibido y Aceptado, CERRA= Cambio de Estado de Remito Recibido y Aceptado, SB= SeleccionBolsin
-boundary ":__PantallaRegistroBolsines__" as PantallaRegistroBolsines
-control ":__GestorRegistroBolsines__" as GestorRegistroBolsines
-entity "__Logueado:Sesion__" as Sesion
-entity "__Logueado:Usuario__" as Usuario
-entity "__Logueado:Empleado__" as Empleado
-entity "__Logueado:ComisionMedica__" as CM
-entity ":__Bolsin__" as Bolsin #LightBlue
-entity "__Seleccionado:Bolsin__" as SB
-entity ":__CambioEstadoBolsin__" as CEB #LightBlue
-entity "__Actual:CambioEstadoBolsin__" as CEBA
-entity ":__Recibido:CambioEstadoBolsin__" as CEBR
-entity "__Estado__" as Estado #LightBlue
-entity "__Actual:Estado__" as EstadoActual
-entity "__Remito__" as Remito #LightBlue
-entity "__DetalleRemito__" as DetalleRemito #LightBlue
-entity "__:CambioEstadoRemito__" as CER
-entity "__Actual:CambioEstadoRemito__" as CERA
-entity "__RecibidoYAceptado:CambioEstadoRemito__" as CERRA
-entity "__Documentacion__" as Documentacion #LightBlue
-entity "__TipoDocumentacion__" as TD #LightBlue
-entity "__:CambioEstadoDocumentacion__" as CED
-entity "__Actual:CambioEstadoDocumentacion__" as CEDA
-entity "__RecibidoYAceptado:CambioEstadoDocumentacion__" as CEDRA
-participant "Notificar recepción de bolsín\n[from Servidor de Correo]" as CU29
-
-EncargadoDeBolsines --> PantallaRegistroBolsines : opcRegRecepcionBolsin()
-
-PantallaRegistroBolsines -> PantallaRegistroBolsines : habilitarVentana()
-PantallaRegistroBolsines --> GestorRegistroBolsines : registrarRecepcionBolsin()
-
-GestorRegistroBolsines -> GestorRegistroBolsines : buscarCMUsuario()
-GestorRegistroBolsines -> Sesion : getUsuarioLog()
-Sesion -> Usuario : getEmpleado()
-Usuario -> Empleado : getCM()
-Empleado -> CM : getNombre()
-
-GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarCMUsuarioLog()
-
-GestorRegistroBolsines -> GestorRegistroBolsines : buscarBolsinesEstadoEnviado()
-GestorRegistroBolsines -> CM : buscarBolsinesEstadoEnviado()
-
-
-loop Mientras haya bolsines
-    CM -> Bolsin : getCMDestino()
-    opt El destino coincide con la comisión médica del usuario logueado
+Gestor -> Gestor : buscarBolsinesEstadoEnviado()
+Gestor -> Comision : buscarBolsinesEstadoEnviado()
+loop Por cada bolsín
+  Comision -> Bolsin : getCMDestino()
+  Bolsin --> Comision : destino
+  opt El destino coincide con la comisión médica del usuario
+    Comision -> Bolsin : sosEnviado()
     Bolsin -> Bolsin : getCambioEstadoActual()
-    Bolsin -> CEB : sosActual()
-    CEB --> Bolsin : true si fechaHoraFin está vacía
-    Bolsin -> CEBA : sosEnviado()
-    CEBA -> EstadoActual : esEnviado()
+    loop Por cada cambio hasta encontrar el vigente
+      Bolsin -> CambioBolsin : sosActual()
+      CambioBolsin --> Bolsin : fechaHoraFin está vacía
     end
-    opt El estado actual del bolsín es Enviado
-    Bolsin -> Bolsin: getCmOrigen()
-    Bolsin -> Bolsin: getNumeroPrecinto()    
+    Bolsin -> CambioBolsin : sosEnviado()
+    CambioBolsin -> EstadoBolsin : esEnviado()
+    EstadoBolsin --> CambioBolsin : true
+    CambioBolsin --> Bolsin : true
+    Bolsin --> Comision : true
+    opt El bolsín está enviado
+      Comision -> Bolsin : getCmOrigen()
+      Comision -> Bolsin : getNumeroPrecinto()
     end
+  end
 end
+Comision --> Gestor : bolsines enviados para el destino
+Gestor -> Pantalla : mostrarBolsinesEstadoEnviado()
 
-GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarBolsinesEstadoEnviado()
-
-EncargadoDeBolsines -> PantallaRegistroBolsines : tomarSeleccionBolsin()
-PantallaRegistroBolsines -> GestorRegistroBolsines : tomarSeleccionBolsin()
-
-GestorRegistroBolsines -> GestorRegistroBolsines : buscarRemitosAsociadosABolsin()
-GestorRegistroBolsines -> SB : buscarDatosRemitos()
-
-loop Mientras haya remitos
-    SB -> Remito : getNro()
-    loop Mientras haya detalles
-    Remito -> DetalleRemito : getDocumentacion()
-    DetalleRemito -> Documentacion : getAsunto()
-    DetalleRemito -> Documentacion : getTipoDocumentacion()
-
-    Documentacion -> TD: getNombre()
-    end
+Encargado -> Pantalla : tomarSeleccionBolsin()
+Pantalla -> Gestor : tomarSeleccionBolsin()
+Gestor -> Gestor : buscarRemitosAsociadosABolsin()
+Gestor -> Bolsin : buscarDatosRemitos()
+loop Por cada remito del bolsín seleccionado
+  Bolsin -> Remito : getNumero()
+  loop Por cada detalle del remito
+    Remito -> Detalle : getDocumentacion()
+    Detalle --> Remito : documentacion
+    Remito -> Documentacion : getAsunto()
+    Remito -> Documentacion : getTipoDocumentacion()
+    Documentacion -> Tipo : getNombre()
+  end
 end
+Gestor -> Pantalla : mostrarDatosRemitos()
+Gestor -> Pantalla : mostrarOpcionesRecepcionBolsin()
+Encargado -> Pantalla : tomarSeleccionOpcion()
+Pantalla -> Gestor : tomarSeleccionOpcion()
+Gestor -> Gestor : solicitarConfirmacionOpc()
+Gestor -> Pantalla : confirmarSeleccionOpc()
+Encargado -> Pantalla : confirmarSeleccionOpc()
+Pantalla -> Gestor : tomarConfirmacionOpc()
 
-GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarDatosRemitos()
-GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarOpcionesRecepionBolsin()
+Gestor -> Gestor : actualizarEstadoBolsin()
+Gestor -> Gestor : obtenerFechaHoraActual()
+ref over Gestor, Documentacion
+  Paso 11: recepción mediante State en Bolsin, Remito y Documentacion.
+  Ver el diagrama CU28_Paso11_State de este archivo.
+  Se utiliza la misma fecha y el empleado de la sesión.
+end ref
 
-EncargadoDeBolsines -> PantallaRegistroBolsines : tomarSeleccionOpcion()
+Gestor -> Notificar : <<include CU 29>>
+Gestor -> Pantalla : mostrarEjecucionExitosa()
+Gestor -> Gestor : finCU()
+@enduml
 
-Sesion --> GestorRegistroBolsines : solicitarConfirmacionOpc()
+@startuml CU28_Paso11_State
+title CU 28 — paso 11: delegación a State y registro de la recepción
+hide footbox
+autonumber
 
-EncargadoDeBolsines -> PantallaRegistroBolsines : confirmarSeleccionOpc()
-PantallaRegistroBolsines -> GestorRegistroBolsines : tomarConfirmacionOpc()
+control ":GestorRegistrarRecepcionBolsin" as Gestor
+entity "seleccionado:Bolsin\n<<Context>>" as Bolsin
+entity "vigente:CambioEstadoBolsin" as CambioBolsin
+entity "actual:EnviadoBolsin\n<<ConcreteState>>" as EnviadoBolsin
+entity "siguiente:RecibidoEnCMDestino\n<<ConcreteState>>" as RecibidoBolsin
+entity "recibido:CambioEstadoBolsin" as NuevoCambioBolsin
+entity ":Remito\n<<Context>>" as Remito
+entity "vigente:CambioEstadoRemito" as CambioRemito
+entity "actual:EnBolsinEnviadoRemito\n<<ConcreteState>>" as EnviadoRemito
+entity "siguiente:RecibidoYAceptadoRemito\n<<ConcreteState>>" as RecibidoRemito
+entity "recibido:CambioEstadoRemito" as NuevoCambioRemito
+entity ":DetalleRemitos" as Detalle
+entity ":Documentacion\n<<Context>>" as Documentacion
+entity "vigente:CambioEstadoDocumentacion" as CambioDocumentacion
+entity "actual:EnBolsinEnviado\n<<ConcreteState>>" as EnviadaDocumentacion
+entity "siguiente:RecibidaYAceptada\n<<ConcreteState>>" as RecibidaDocumentacion
+entity "recibida:CambioEstadoDocumentacion" as NuevoCambioDocumentacion
 
-
-
-GestorRegistroBolsines -> GestorRegistroBolsines : actualizarEstadoBolsin()
-GestorRegistroBolsines -> GestorRegistroBolsines : obtenerFechaHoraActual()
-
-GestorRegistroBolsines -> SB : actualizarEstado()
-
-SB -> Estado : *esRecibido()
-SB -> Estado : *esAmbitoRemito()
-SB -> Estado : *esAmbitoDocumentacion()
-SB -> Estado : *esRecibidoAceptado()
-
-SB -> SB : getCambioEstAct()
-SB -> CEB : *sosActual()
-
-SB -> CEBA : setFechaHoraFin()
-SB -> SB : crearCambioEstadoBolsin()
-
-create CEBR
-SB --> CEBR : new()
-
-loop Mientras haya remitos
-
-    SB -> Remito : actualizarEstadoRem()
-
-    Remito -> Remito : getCambioEstActual()
-    Remito -> CER : *sosActual()
-    Remito -> CERA : setFechaHoraFin()
-    Remito -> Remito : crearCambioEstadoRemito()
-
-    create CERRA
-    Remito --> CERRA : new()
-
-    loop Mientras haya DetalleRemito:
-
-        Remito -> DetalleRemito : actualizarEstadoDoc()
-        DetalleRemito -> Documentacion : actualizarEstado()
-
-        Documentacion -> Documentacion : getCambioEstActual()
-        Documentacion -> CED : *sosActual()
-        Documentacion -> CEDA : setFechaHoraFin()
-        Documentacion -> Documentacion : recibir()
-
-        create CEDRA
-        Documentacion --> CEDRA : new()
-
-    end
-
+group Registro conjunto de la recepción (atómico)
+Gestor -> Bolsin : recibir(datosRecepcion, fechaHoraActual, responsableCE)
+activate Bolsin
+Bolsin -> Bolsin : getCambioEstadoActual()
+loop Por cada cambio hasta encontrar el vigente
+  Bolsin -> CambioBolsin : sosActual()
 end
+Bolsin -> CambioBolsin : getEstado()
+CambioBolsin --> Bolsin : estadoActual: EstadoBolsin
+Bolsin -> EnviadoBolsin : recibir()
+activate EnviadoBolsin
+create RecibidoBolsin
+EnviadoBolsin -> RecibidoBolsin : new()
+EnviadoBolsin --> Bolsin : estadoNuevo: EstadoBolsin
+deactivate EnviadoBolsin
+Bolsin -> Bolsin : setEstado(estadoNuevo, fechaHoraActual, responsableCE)
+Bolsin -> Bolsin : crearCambioEstadoBolsin()
+Bolsin -> CambioBolsin : setFechaHoraFin(fechaHoraActual)
+create NuevoCambioBolsin
+Bolsin -> NuevoCambioBolsin : new(fechaHoraActual, estadoNuevo, responsableCE)
 
-GestorRegistroBolsines -> CU29 : <<include CU29>>
+loop Por cada remito del bolsín
+  Bolsin -> Remito : recibir(datosRecepcion, fechaHoraActual, responsableCE)
+  activate Remito
+  Remito -> Remito : getCambioEstadoActual()
+  Remito -> CambioRemito : sosActual()
+  Remito -> CambioRemito : getEstado()
+  CambioRemito --> Remito : estadoActual: EstadoRemito
+  Remito -> EnviadoRemito : recibir()
+  activate EnviadoRemito
+  create RecibidoRemito
+  EnviadoRemito -> RecibidoRemito : new()
+  EnviadoRemito --> Remito : estadoNuevo: EstadoRemito
+  deactivate EnviadoRemito
+  Remito -> Remito : setEstado(estadoNuevo, fechaHoraActual, responsableCE)
+  Remito -> Remito : crearCambioEstadoRemito()
+  Remito -> CambioRemito : setFechaHoraFin(fechaHoraActual)
+  create NuevoCambioRemito
+  Remito -> NuevoCambioRemito : new(fechaHoraActual, estadoNuevo, responsableCE)
 
-GestorRegistroBolsines -> PantallaRegistroBolsines : mostrarEjecucionExitosa()
-
-GestorRegistroBolsines -> GestorRegistroBolsines : finCU()
-
-@enduml                           
+  loop Por cada detalle del remito
+    Remito -> Detalle : actualizarEstadoDoc(datosRecepcion, fechaHoraActual, responsableCE)
+    Detalle -> Documentacion : recibir(datosRecepcion, fechaHoraActual, responsableCE)
+    activate Documentacion
+    Documentacion -> Documentacion : getCambioEstadoActual()
+    loop Por cada cambio hasta encontrar el vigente
+      Documentacion -> CambioDocumentacion : sosActual()
+    end
+    Documentacion -> CambioDocumentacion : getEstado()
+    CambioDocumentacion --> Documentacion : estadoActual: EstadoDocumentacion
+    Documentacion -> EnviadaDocumentacion : recibir(datosRecepcion)
+    activate EnviadaDocumentacion
+    create RecibidaDocumentacion
+    EnviadaDocumentacion -> RecibidaDocumentacion : new()
+    EnviadaDocumentacion --> Documentacion : estadoNuevo: EstadoDocumentacion
+    deactivate EnviadaDocumentacion
+    Documentacion -> Documentacion : setEstado(estadoNuevo, fechaHoraActual, responsableCE)
+    Documentacion -> Documentacion : crearCambioEstadoDocumentacion()
+    Documentacion -> CambioDocumentacion : setFechaHoraFin(fechaHoraActual)
+    create NuevoCambioDocumentacion
+    Documentacion -> NuevoCambioDocumentacion : new(fechaHoraActual, estadoNuevo, responsableCE)
+    Documentacion --> Detalle : recepción registrada
+    deactivate Documentacion
+    Detalle --> Remito : documentación actualizada
+  end
+  Remito --> Bolsin : remito y documentación actualizados
+  deactivate Remito
+end
+Bolsin --> Gestor : recepción registrada
+deactivate Bolsin
+end
+@enduml

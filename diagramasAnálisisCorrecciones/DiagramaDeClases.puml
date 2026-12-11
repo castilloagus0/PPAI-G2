@@ -1,5 +1,6 @@
-@startuml CU 28  DC
-' left to right direction
+@startuml CU28_Clases_State
+skinparam nodesep 30
+skinparam ranksep 45
 title Diagrama de clases del caso de uso número 28: Registrar recepción de bolsín
 
 class PantallaRegistrarRecepcionBolsin{
@@ -26,25 +27,21 @@ class GestorRegistrarRecepcionBolsin{
   - bolsinesEstadoEnviado
   - remitosAsociadosABolsin
   - fechaHoraActual
-  - estadoAnteriorBolsin
-  - estadoNuevoBolsin
-  - estadoAnteriorRemito
-  - estadoNuevoRemito
-  - estadoAnteriorDocumentacion
-  - estadoNuevoDocumentacion
-
-  
+  - empleadoResponsable: Empleado
 
   + registrarRecepcionBolsin()
   + buscarCMUsuario()
   + buscarBolsinesEstadoEnviado()
   + buscarRemitosAsociadosABolsin()
+  + tomarSeleccionBolsin()
+  + tomarSeleccionOpcion()
   + solicitarConfirmacionOpc()
   + tomarConfirmacionOpc()
   + actualizarEstadoBolsin()
   + obtenerFechaHoraActual()
   + finCU()
 }
+
 class Sesion{
   - fechaHoraIn
   - fechaHoraEg
@@ -84,10 +81,10 @@ class ComisionMedica{
   - nombre
   - telefono
   + getNombre()
+  + buscarBolsinesEstadoEnviado()
 }
 
-'Se agrega el numero de precinto que se modifica cada vez que un bolsin cerrado necesita ser reabierto para agregar o sacar algun remito
-class Bolsin{
+class Bolsin <<Context>>{
   - fecha
   - numeroPrecinto
   - numeroBolsin 
@@ -101,9 +98,17 @@ class Bolsin{
   + getNumeroBolsin()
   + getNumeroPrecinto()
   + mostrarDatos()
+  + getCMDestino()
+  + getCmOrigen()
+  + buscarDatosRemitos()
+  + sosEnviado()
+  + getCambioEstadoActual()
+  + recibir(datosRecepcion, fechaHoraActual, responsableCE)
+  # setEstado(estadoNuevo, fechaHoraActual, responsableCE)
+  # crearCambioEstadoBolsin()
 }
 
-class Remito{
+class Remito <<Context>>{
   - fecha
   - numero
   - remito
@@ -116,26 +121,30 @@ class Remito{
   + remitir()
   + crearCambioEstadoRemito()
   + getCambioEstadoActual()
+  + recibir(datosRecepcion, fechaHoraActual, responsableCE)
+  # setEstado(estadoNuevo, fechaHoraActual, responsableCE)
 }
 
 class DetalleRemitos{
   - areaCMCDestino
   + aceptarDocumentacion()
-  + actualizarEstadoDoc()
+  + actualizarEstadoDoc(datosRecepcion, fechaHoraActual, responsableCE)
   + getTipoDocumentacion()
   + mostrarDocumentacion()
+  + getDocumentacion()
 }
 
-class Documentacion{
+class Documentacion <<Context>>{
   - asunto
   - fechaBase
   - numero
   + getAsunto()
   + getDatos()
   + getDocumentacion()
+  + getTipoDocumentacion()
   + actualizarEstado()
   + remitar()
-  + setEstado()
+  # setEstado(estadoNuevo, fechaHoraActual, responsableCE)
   + getCambioEstadoActual()
   + crearCambioEstadoDocumentacion()
   + cancelar()
@@ -143,7 +152,7 @@ class Documentacion{
   + modificarDocEnBolsin()
   + eliminarDeBolsin()
   + enviar()
-  + recibir()
+  + recibir(datosRecepcion, fechaHoraActual, responsableCE)
   + aceptar()
   + rechazar()
   + corregir()
@@ -169,6 +178,8 @@ class CambioEstadoBolsin{
   + setFechaHoraFin()
   + sosActual()
   + sosInvadido()
+  + getEstado()
+  + sosEnviado()
 }
 
 class CambioEstadoRemito{
@@ -177,6 +188,7 @@ class CambioEstadoRemito{
   + new()
   + setFechaHoraFin()
   + sosActual()
+  + getEstado()
 
 }
 
@@ -187,6 +199,7 @@ class CambioEstadoDocumentacion{
   + setFechaHoraFin()
   + sosActual()
   + sosInvadido()
+  + getEstado()
 }
 
 class Estado{
@@ -204,47 +217,135 @@ class Estado{
   + setNombre()
 }
 
+abstract class EstadoBolsin <<State>> {
+  + recibir(): EstadoBolsin
+  + esEnviado(): Boolean
+}
 
-' Relaciones de dependencia
-PantallaRegistrarRecepcionBolsin ..> GestorRegistrarRecepcionBolsin
-GestorRegistrarRecepcionBolsin ..> PantallaRegistrarRecepcionBolsin
+class EnviadoBolsin <<ConcreteState>> {
+  + recibir(): EstadoBolsin
+  + esEnviado(): Boolean
+}
 
-GestorRegistrarRecepcionBolsin ..> Sesion
-GestorRegistrarRecepcionBolsin ..> Bolsin
-GestorRegistrarRecepcionBolsin ..> Estado
-GestorRegistrarRecepcionBolsin ..> ComisionMedica
+class RecibidoEnCMDestino <<ConcreteState>> {
+}
 
+abstract class EstadoRemito <<State>> {
+  + recibir(): EstadoRemito
+}
 
+class EnBolsinEnviadoRemito <<ConcreteState>> {
+  + recibir(): EstadoRemito
+}
 
+class RecibidoYAceptadoRemito <<ConcreteState>> {
+}
 
-' Relaciones de asociación
-Sesion --> "1" Usuario
+abstract class EstadoDocumentacion <<State>> {
+  + remitar(): EstadoDocumentacion
+  + cancelar(): EstadoDocumentacion
+  + agregarABolsin(remitosEnBolsin): EstadoDocumentacion
+  + modificarDocEnBolsin(documentacionPermanece): EstadoDocumentacion
+  + eliminarDeBolsin(documentacionPermanece): EstadoDocumentacion
+  + enviar(): EstadoDocumentacion
+  + recibir(datosRecepcion): EstadoDocumentacion
+  + rechazar(datosRecepcion): EstadoDocumentacion
+  + corregir(): EstadoDocumentacion
+  + darDebaja(): EstadoDocumentacion
+}
 
-Usuario --> "1" Empleado
-Usuario --> "1" Rol
+class Registrada <<ConcreteState>> {
+  + remitar(): EstadoDocumentacion
+  + darDebaja(): EstadoDocumentacion
+}
 
+class EnRemito <<ConcreteState>> {
+  + cancelar(): EstadoDocumentacion
+  + agregarABolsin(remitosEnBolsin): EstadoDocumentacion
+}
 
-Empleado --> "1 " ComisionMedica:  Comision Medica
-ComisionMedica "1 " <--> "1..*" Bolsin 
+class EnBolsinSaliente <<ConcreteState>> {
+  + modificarDocEnBolsin(documentacionPermanece): EstadoDocumentacion
+  + eliminarDeBolsin(documentacionPermanece): EstadoDocumentacion
+  + enviar(): EstadoDocumentacion
+}
 
-Bolsin --> CambioEstadoBolsin: 1..* CambioEstadoBolsin
-Bolsin o--> "1..* " Remito: Remito
-Remito o--> "1..* " DetalleRemitos: DetalleRemitos
-Remito --> "1  " CambioEstadoRemito: CambioEstadoRemito 
+class EnBolsinEnviado <<ConcreteState>> {
+  + recibir(datosRecepcion): EstadoDocumentacion
+}
 
-DetalleRemitos --> "1 " Documentacion: Documentacion
-Documentacion --> "1 " TipoDocumentacion: TipoDocumentacion
+class RecibidaYAceptada <<ConcreteState>> {
+}
 
-Documentacion --> "1..* " CambioEstadoDocumentacion: CambioEstadoDocumentacion
+class RecibidaYRechazada <<ConcreteState>> {
+  + corregir(): EstadoDocumentacion
+}
 
-CambioEstadoBolsin --> "1 " Estado: Estado
-CambioEstadoBolsin --> "1 " Empleado: ResponsableCE
+class ParaRedirigir <<ConcreteState>> {
+  + recibir(datosRecepcion): EstadoDocumentacion
+  + rechazar(datosRecepcion): EstadoDocumentacion
+}
 
-CambioEstadoDocumentacion --> "1 " Estado: Estado
-CambioEstadoDocumentacion --> "1 " Empleado: ResponsableCE
+class NoRecibida <<ConcreteState>> {
+  + corregir(): EstadoDocumentacion
+  + darDebaja(): EstadoDocumentacion
+}
 
-CambioEstadoRemito --> "1 " Estado: Estado
-CambioEstadoRemito --> "1 " Empleado: ResponsableCE
+class DeBaja <<ConcreteState>> {
+}
 
+EstadoBolsin -down-|> Estado
+Estado <|-[norank]- EstadoRemito
+EstadoDocumentacion -up-|> Estado
+EstadoBolsin <|-right- EnviadoBolsin
+EstadoBolsin <|-right- RecibidoEnCMDestino
+EstadoRemito <|-right- EnBolsinEnviadoRemito
+EstadoRemito <|-right- RecibidoYAceptadoRemito
+EstadoDocumentacion <|-down- Registrada
+EstadoDocumentacion <|-down- EnRemito
+EstadoDocumentacion <|-down- EnBolsinSaliente
+EstadoDocumentacion <|-down- EnBolsinEnviado
+EstadoDocumentacion <|-down- RecibidaYAceptada
+EstadoDocumentacion <|-down- RecibidaYRechazada
+EstadoDocumentacion <|-down- ParaRedirigir
+EstadoDocumentacion <|-down- NoRecibida
+EstadoDocumentacion <|-down- DeBaja
+PantallaRegistrarRecepcionBolsin .down.> GestorRegistrarRecepcionBolsin
+GestorRegistrarRecepcionBolsin .[norank].> PantallaRegistrarRecepcionBolsin
+GestorRegistrarRecepcionBolsin .down.> Sesion
+GestorRegistrarRecepcionBolsin .down.> Bolsin
+GestorRegistrarRecepcionBolsin .down.> ComisionMedica
+Sesion -down-> "1" Usuario
+Usuario -down-> "1" Empleado
+Usuario -left-> "1" Rol
+Empleado -down-> "1 " ComisionMedica:  Comision Medica
+ComisionMedica "1 " <-down-> "1..*" Bolsin
+Bolsin -right-> CambioEstadoBolsin: 1..* CambioEstadoBolsin
+Bolsin o-down-> "1..* " Remito: Remito
+Remito o-down-> "1..* " DetalleRemitos: DetalleRemitos
+Remito -right-> "1  " CambioEstadoRemito: CambioEstadoRemito
+DetalleRemitos -down-> "1 " Documentacion: Documentacion
+Documentacion -left-> "1 " TipoDocumentacion: TipoDocumentacion
+Documentacion -right-> "1..* " CambioEstadoDocumentacion: CambioEstadoDocumentacion
+CambioEstadoBolsin -right-> "1 " EstadoBolsin: Estado
+CambioEstadoBolsin -[norank]-> "1 " Empleado: ResponsableCE
+CambioEstadoDocumentacion -right-> "1 " EstadoDocumentacion: Estado
+CambioEstadoDocumentacion -[norank]-> "1 " Empleado: ResponsableCE
+CambioEstadoRemito -right-> "1 " EstadoRemito: Estado
+CambioEstadoRemito -[norank]-> "1 " Empleado: ResponsableCE
+Bolsin -[norank]-> "1" EstadoBolsin : /estadoActual
+Remito -[norank]-> "1" EstadoRemito : /estadoActual
+Documentacion -[norank]-> "1" EstadoDocumentacion : /estadoActual
+' Solo layout: orden visual de los estados concretos (sin relaciones de dominio nuevas)
+EnviadoBolsin -[hidden]right-> RecibidoEnCMDestino
+RecibidoYAceptadoRemito -[hidden]right-> Estado
+EnBolsinEnviadoRemito -[hidden]right-> RecibidoYAceptadoRemito
+Registrada -[hidden]right-> EnRemito
+EnRemito -[hidden]right-> EnBolsinSaliente
+EnBolsinSaliente -[hidden]right-> EnBolsinEnviado
+EnBolsinEnviado -[hidden]right-> RecibidaYAceptada
+RecibidaYRechazada -[hidden]right-> ParaRedirigir
+ParaRedirigir -[hidden]right-> NoRecibida
+NoRecibida -[hidden]right-> DeBaja
+Registrada -[hidden]down-> RecibidaYRechazada
 @enduml
-

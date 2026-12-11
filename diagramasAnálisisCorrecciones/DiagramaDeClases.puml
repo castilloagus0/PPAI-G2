@@ -1,6 +1,9 @@
 @startuml CU28_Clases_State
-skinparam nodesep 30
-skinparam ranksep 45
+skinparam linetype polyline
+skinparam nodesep 25
+skinparam ranksep 70
+skinparam classAttributeIconSize 0
+skinparam shadowing false
 title Diagrama de clases del caso de uso número 28: Registrar recepción de bolsín
 
 class PantallaRegistrarRecepcionBolsin{
@@ -294,13 +297,49 @@ class NoRecibida <<ConcreteState>> {
 class DeBaja <<ConcreteState>> {
 }
 
-EstadoBolsin -down-|> Estado
-Estado <|-[norank]- EstadoRemito
-EstadoDocumentacion -up-|> Estado
-EstadoBolsin <|-right- EnviadoBolsin
-EstadoBolsin <|-right- RecibidoEnCMDestino
-EstadoRemito <|-right- EnBolsinEnviadoRemito
-EstadoRemito <|-right- RecibidoYAceptadoRemito
+' ===== Fila 1: presentación, control y sesión =====
+PantallaRegistrarRecepcionBolsin .right.> GestorRegistrarRecepcionBolsin
+GestorRegistrarRecepcionBolsin .right.> Sesion
+Sesion -right-> "1" Usuario
+Usuario -right-> "1" Empleado
+Usuario -up-> "1" Rol
+Empleado -down-> "1 " ComisionMedica: Comision Medica
+
+' ===== Fila 2: contexto (Bolsin -> Remito -> DetalleRemitos -> Documentacion) =====
+GestorRegistrarRecepcionBolsin .down.> ComisionMedica
+GestorRegistrarRecepcionBolsin .down.> Bolsin
+ComisionMedica "1 " <-right-> "1..*" Bolsin
+Bolsin o-right-> "1..* " Remito: Remito
+Remito o-right-> "1..* " DetalleRemitos: DetalleRemitos
+DetalleRemitos -right-> "1 " Documentacion: Documentacion
+Documentacion -right-> "1 " TipoDocumentacion: TipoDocumentacion
+
+' ===== Fila 3: debajo de cada contexto, su State y su CambioEstado =====
+Bolsin -down-> "1" EstadoBolsin : /estadoActual
+Bolsin -down-> CambioEstadoBolsin: 1..* CambioEstadoBolsin
+CambioEstadoBolsin -left-> "1 " EstadoBolsin: Estado
+Remito -down-> "1" EstadoRemito : /estadoActual
+Remito -down-> "1 " CambioEstadoRemito: CambioEstadoRemito
+CambioEstadoRemito -left-> "1 " EstadoRemito: Estado
+Documentacion -down-> "1" EstadoDocumentacion : /estadoActual
+Documentacion -down-> "1..* " CambioEstadoDocumentacion: CambioEstadoDocumentacion
+CambioEstadoDocumentacion -left-> "1 " EstadoDocumentacion: Estado
+
+' ===== Responsable del cambio de estado =====
+CambioEstadoBolsin -up-> "1 " Empleado: ResponsableCE
+CambioEstadoRemito -up-> "1 " Empleado: ResponsableCE
+CambioEstadoDocumentacion -up-> "1 " Empleado: ResponsableCE
+
+' ===== Generalización =====
+EstadoBolsin -right-|> Estado
+EstadoRemito -right-|> Estado
+EstadoDocumentacion -left-|> Estado
+
+' ===== Estados concretos: fila inferior =====
+EstadoBolsin <|-down- EnviadoBolsin
+EstadoBolsin <|-down- RecibidoEnCMDestino
+EstadoRemito <|-down- EnBolsinEnviadoRemito
+EstadoRemito <|-down- RecibidoYAceptadoRemito
 EstadoDocumentacion <|-down- Registrada
 EstadoDocumentacion <|-down- EnRemito
 EstadoDocumentacion <|-down- EnBolsinSaliente
@@ -310,42 +349,23 @@ EstadoDocumentacion <|-down- RecibidaYRechazada
 EstadoDocumentacion <|-down- ParaRedirigir
 EstadoDocumentacion <|-down- NoRecibida
 EstadoDocumentacion <|-down- DeBaja
-PantallaRegistrarRecepcionBolsin .down.> GestorRegistrarRecepcionBolsin
-GestorRegistrarRecepcionBolsin .[norank].> PantallaRegistrarRecepcionBolsin
-GestorRegistrarRecepcionBolsin .down.> Sesion
-GestorRegistrarRecepcionBolsin .down.> Bolsin
-GestorRegistrarRecepcionBolsin .down.> ComisionMedica
-Sesion -down-> "1" Usuario
-Usuario -down-> "1" Empleado
-Usuario -left-> "1" Rol
-Empleado -down-> "1 " ComisionMedica:  Comision Medica
-ComisionMedica "1 " <-down-> "1..*" Bolsin
-Bolsin -right-> CambioEstadoBolsin: 1..* CambioEstadoBolsin
-Bolsin o-down-> "1..* " Remito: Remito
-Remito o-down-> "1..* " DetalleRemitos: DetalleRemitos
-Remito -right-> "1  " CambioEstadoRemito: CambioEstadoRemito
-DetalleRemitos -down-> "1 " Documentacion: Documentacion
-Documentacion -left-> "1 " TipoDocumentacion: TipoDocumentacion
-Documentacion -right-> "1..* " CambioEstadoDocumentacion: CambioEstadoDocumentacion
-CambioEstadoBolsin -right-> "1 " EstadoBolsin: Estado
-CambioEstadoBolsin -[norank]-> "1 " Empleado: ResponsableCE
-CambioEstadoDocumentacion -right-> "1 " EstadoDocumentacion: Estado
-CambioEstadoDocumentacion -[norank]-> "1 " Empleado: ResponsableCE
-CambioEstadoRemito -right-> "1 " EstadoRemito: Estado
-CambioEstadoRemito -[norank]-> "1 " Empleado: ResponsableCE
-Bolsin -[norank]-> "1" EstadoBolsin : /estadoActual
-Remito -[norank]-> "1" EstadoRemito : /estadoActual
-Documentacion -[norank]-> "1" EstadoDocumentacion : /estadoActual
-' Solo layout: orden visual de los estados concretos (sin relaciones de dominio nuevas)
-EnviadoBolsin -[hidden]right-> RecibidoEnCMDestino
-RecibidoYAceptadoRemito -[hidden]right-> Estado
-EnBolsinEnviadoRemito -[hidden]right-> RecibidoYAceptadoRemito
-Registrada -[hidden]right-> EnRemito
-EnRemito -[hidden]right-> EnBolsinSaliente
-EnBolsinSaliente -[hidden]right-> EnBolsinEnviado
-EnBolsinEnviado -[hidden]right-> RecibidaYAceptada
-RecibidaYRechazada -[hidden]right-> ParaRedirigir
-ParaRedirigir -[hidden]right-> NoRecibida
-NoRecibida -[hidden]right-> DeBaja
-Registrada -[hidden]down-> RecibidaYRechazada
+
+' Solo layout: concretos en una fila al fondo
+EnviadoBolsin -[hidden]right- RecibidoEnCMDestino
+RecibidoEnCMDestino -[hidden]right- EnBolsinEnviadoRemito
+EnBolsinEnviadoRemito -[hidden]right- RecibidoYAceptadoRemito
+RecibidoYAceptadoRemito -[hidden]right- Registrada
+Registrada -[hidden]right- EnRemito
+EnRemito -[hidden]right- EnBolsinSaliente
+EnBolsinSaliente -[hidden]right- EnBolsinEnviado
+EnBolsinEnviado -[hidden]right- RecibidaYAceptada
+RecibidaYAceptada -[hidden]right- RecibidaYRechazada
+RecibidaYRechazada -[hidden]right- ParaRedirigir
+ParaRedirigir -[hidden]right- NoRecibida
+NoRecibida -[hidden]right- DeBaja
+' Solo layout
+Bolsin -[hidden]right- Remito
+CambioEstadoRemito -[hidden]right- Estado
+Estado -[hidden]right- EstadoDocumentacion
+EstadoBolsin -[hidden]right- CambioEstadoBolsin
 @enduml
